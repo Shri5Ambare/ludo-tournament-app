@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'core/ads/ad_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/router/app_router.dart';
 import 'models/player_profile.dart';
@@ -44,11 +46,17 @@ void main() async {
     ),
   );
 
+  final container = ProviderContainer();
   runApp(
-    const ProviderScope(
-      child: LudoTournamentApp(),
+    UncontrolledProviderScope(
+      container: container,
+      child: const LudoTournamentApp(),
     ),
   );
+
+  // After runApp: the consent form needs the app on screen, and ads must never
+  // delay startup.
+  unawaited(container.read(adServiceProvider).initialize());
 }
 
 class LudoTournamentApp extends ConsumerWidget {

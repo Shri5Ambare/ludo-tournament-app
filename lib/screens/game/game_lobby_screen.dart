@@ -36,6 +36,8 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
   void initState() {
     super.initState();
     mode = widget.config['mode'] as String? ?? 'quick';
+    if (widget.config['mode'] == 'quick') selectedGameMode = GameMode.quick;
+    selectedGameMode = widget.config['gameMode'] as String? ?? selectedGameMode;
     nameControllers[0].text = 'Player 1';
     nameControllers[1].text = 'Bot 1';
     nameControllers[2].text = 'Bot 2';
@@ -243,7 +245,7 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
                   border: Border.all(color: color, width: 2),
                 ),
                 child: Center(
-                  child: Text(['🔴', '🟢', '🟡', '🔵'][i], style: const TextStyle(fontSize: 20)),
+                  child: Text(['🔴', '🔵', '🟡', '🟢'][i], style: const TextStyle(fontSize: 20)),
                 ),
               ),
               const SizedBox(width: 16),
@@ -339,6 +341,15 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
               ),
             );
           }).toList(),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          switch (selectedGameMode) {
+            GameMode.quick => 'First to bring ${AppConstants.quickModeTokensToWin} tokens home wins.',
+            GameMode.master => 'Strict rules: you must cut when you can, and three 6s in a row end your turn.',
+            _ => 'Bring all 4 tokens home to win.',
+          },
+          style: GoogleFonts.nunito(fontSize: 12, color: Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha: 0.6)),
         ),
       ],
     );
@@ -508,7 +519,7 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
         'name': name,
         'type': playerTypes[i],
         'difficulty': selectedDifficulty,
-        'avatar': ['🔴', '🟢', '🟡', '🔵'][i],
+        'avatar': ['🔴', '🔵', '🟡', '🟢'][i],
       };
     });
 

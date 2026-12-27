@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_theme.dart';
+import '../../widgets/common/ad_banner.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -16,7 +17,14 @@ class HomeScreen extends ConsumerWidget {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          child: _buildFloatingFooter(context),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Above the footer, so loading an ad never moves the nav buttons
+              const AdBanner(padding: EdgeInsets.only(bottom: 16)),
+              _buildFloatingFooter(context),
+            ],
+          ),
         ),
       ),
       body: Stack(

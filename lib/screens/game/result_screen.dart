@@ -26,9 +26,14 @@ class _ResultScreenState extends State<ResultScreen> {
   bool get _isFinals => widget.results['isFinals'] as bool? ?? false;
   int? get _groupIndex => widget.results['tournamentGroupIndex'] as int?;
 
-  List<Map> get _sorted => [..._players]
-    ..sort((a, b) =>
-        (a['rank'] as int? ?? 99).compareTo(b['rank'] as int? ?? 99));
+  List<Map> get _sorted =>
+      [..._players]..sort((a, b) => _rankOf(a).compareTo(_rankOf(b)));
+
+  /// A rank of 0 means "didn't finish", so it sorts last rather than first.
+  static int _rankOf(Map p) {
+    final rank = p['rank'] as int? ?? 0;
+    return rank > 0 ? rank : 99;
+  }
 
   @override
   void initState() {
@@ -97,7 +102,7 @@ class _ResultScreenState extends State<ResultScreen> {
                       .animate().scale(curve: Curves.elasticOut, duration: 800.ms)
                 else if (_isTournamentGame)
                   Text(
-                    'GROUP ${String.fromCharCode(64 + (_groupIndex ?? 1))} RESULT',
+                    'GROUP ${String.fromCharCode(65 + (_groupIndex ?? 0))} RESULT',
                     style: GoogleFonts.fredoka(
                         fontSize: 24, color: AppColors.textDark, fontWeight: FontWeight.bold, letterSpacing: 1.5),
                   ).animate().fadeIn()

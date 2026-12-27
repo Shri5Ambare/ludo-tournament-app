@@ -320,13 +320,39 @@ flutter build appbundle --release \
 
 ---
 
-## 6. ✅ Pre-launch Checklist
+## 6. 💰 Ads (AdMob)
+
+The app ships with Google's **test ads**, which earn nothing. To earn money:
+
+1. Create an account at [admob.google.com](https://admob.google.com) and add an **Android** app.
+2. Create two ad units: one **Banner** and one **Interstitial**.
+3. Paste the IDs:
+   - App ID (`ca-app-pub-…~…`) → `admobAppId` in `android/gradle.properties`
+   - Ad unit IDs (`ca-app-pub-…/…`) → `_liveBannerId` and `_liveInterstitialId` in `lib/core/ads/ad_config.dart`
+4. In AdMob, open **Privacy & messaging** and publish a European regulations (GDPR) message. The app shows it where required.
+5. After publishing on Google Play, link the store listing in AdMob and set up `app-ads.txt` on your developer website.
+
+Only release builds use your live IDs. **Never tap your own live ads**: it can get the account suspended.
+
+| Ad | Where | Limit |
+|----|-------|-------|
+| Banner | Home, Leaderboard | – |
+| Full screen | After a game, before the result | Not after the first game of a session, then at most one every 3 minutes |
+
+Change the limits in `lib/core/ads/ad_config.dart`.
+
+In the Play Console, declare that the app contains ads and uses the advertising ID, fill in Data safety, add a privacy policy, and set the target age. An app aimed at children must follow Google's Families ads rules and needs extra ad settings first.
+
+---
+
+## 7. ✅ Pre-launch Checklist
 
 - [ ] Supabase URL + anon key configured
 - [ ] SQL schema applied in Supabase SQL Editor
 - [ ] RLS policies applied
 - [ ] Realtime enabled on `game_events`, `room_players`, `spectators`, `game_invites`
 - [ ] Anonymous sign-ins enabled in Auth settings
+- [ ] Live AdMob IDs set, and test ads seen on a real phone first
 - [ ] Audio files in `assets/audio/`
 - [ ] Font files in `assets/fonts/`
 - [ ] `applicationId` updated (`android/app/build.gradle`)
@@ -337,7 +363,7 @@ flutter build appbundle --release \
 
 ---
 
-## 7. 🛠️ Useful Commands
+## 8. 🛠️ Useful Commands
 
 ```bash
 flutter run                          # debug

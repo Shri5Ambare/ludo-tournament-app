@@ -6,6 +6,7 @@ class AppConstants {
   static const int totalCells = 52;
   static const int homeCells = 6;
   static const int tokensPerPlayer = 4;
+  static const int quickModeTokensToWin = 2;
   static const int maxPlayers = 4;
   static const int winPosition = 57; // final home position index
   static const int safeZoneInterval = 8;

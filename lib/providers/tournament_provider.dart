@@ -51,7 +51,7 @@ class TournamentNotifier extends StateNotifier<TournamentState?> {
     
     // Check if all groups are done
     if (updatedGroups.every((g) => g.isComplete)) {
-      _startFinals();
+      _startFinals(updatedGroups);
     } else {
       state = TournamentState(
         id: current.id,
@@ -68,19 +68,23 @@ class TournamentNotifier extends StateNotifier<TournamentState?> {
     }
   }
 
-  void _startFinals() {
+  void _startFinals(List<TournamentGroup> groups) {
     final current = state;
     if (current == null) return;
 
-    final winners = current.groups
+    // Reuse the group entry so a bot that qualifies stays a bot
+    final winners = groups
         .where((g) => g.winnerName != null)
-        .map((g) => TournamentPlayer(name: g.winnerName!))
+        .map((g) => g.players.firstWhere(
+              (p) => p.name == g.winnerName,
+              orElse: () => TournamentPlayer(name: g.winnerName!),
+            ))
         .toList();
 
     state = TournamentState(
       id: current.id,
       name: current.name,
-      groups: current.groups,
+      groups: groups,
       type: current.type,
       gameMode: current.gameMode,
       turnTimerSeconds: current.turnTimerSeconds,

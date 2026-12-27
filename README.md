@@ -10,9 +10,9 @@ A full-featured Flutter Ludo game with **Tournament Mode** — inspired by Ludo 
 - Classic Ludo rules — roll dice, move tokens, cut opponents
 - 2–4 players: Human vs Human or Human vs AI
 - Safe zones (star squares), home column, token cutting
-- 3 consecutive sixes → lose turn
+- 3 consecutive sixes → bonus token out, or lose turn (house rule, always on in Master)
 - Turn timer (15s / 30s / 45s)
-- Multiple game modes: Classic, Quick, Master
+- Game modes: Classic (4 tokens home), Quick (2 tokens home), Master (forced cuts, strict sixes)
 
 ### 🤖 AI Engine
 - **Easy** — random moves
@@ -90,9 +90,9 @@ flutter run
 ```
 
 ### Requirements
-- Flutter SDK ≥ 3.10.0
-- Dart ≥ 3.0.0
-- Android SDK 21+ / iOS 12+
+- Flutter SDK ≥ 3.38.1
+- Dart ≥ 3.10.0
+- Android 7.0+ (API 24)
 
 ---
 

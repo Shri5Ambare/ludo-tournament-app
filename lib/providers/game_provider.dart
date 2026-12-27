@@ -217,6 +217,7 @@ class GameNotifier extends StateNotifier<GameState?> {
             allPlayers: s.players,
             diceValue: s.diceValue,
             difficulty: s.currentPlayer.aiDifficulty,
+            rules: s.customRules,
           );
           final newS = GameEngine.moveToken(s, tokenId);
           _playMoveSound(s, newS, tokenId);

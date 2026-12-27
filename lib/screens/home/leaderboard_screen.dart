@@ -4,6 +4,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_theme.dart';
+import '../../widgets/common/ad_banner.dart';
 import '../../services/supabase_service.dart';
 
 class LeaderboardScreen extends ConsumerStatefulWidget {
@@ -47,6 +48,7 @@ class _LeaderboardScreenState extends ConsumerState<LeaderboardScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      bottomNavigationBar: const SafeArea(child: AdBanner()),
       appBar: AppBar(
         backgroundColor: Theme.of(context).cardColor,
         elevation: 0,

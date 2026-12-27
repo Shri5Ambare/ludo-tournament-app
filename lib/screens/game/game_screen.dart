@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shake/shake.dart';
 import 'package:ludo_tournament_app/core/constants/app_constants.dart';
+import '../../core/ads/ad_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/game_models.dart';
 import '../../providers/chat_provider.dart';
@@ -25,9 +26,13 @@ class GameScreen extends ConsumerStatefulWidget {
 }
 
 class _GameScreenState extends ConsumerState<GameScreen> {
+  bool _started = false; // false while the provider still holds the last game
   bool _navigated = false;
   ShakeDetector? _shakeDetector;
   bool _isShaking = false;
+
+  // Held here because `ref` can no longer be used inside dispose()
+  late final AudioService _audio;
 
   // Chat — local player info derived from config
   String get _localPlayerName =>
@@ -48,12 +53,14 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   @override
   void initState() {
     super.initState();
+    _audio = ref.read(audioServiceProvider);
+    ref.read(adServiceProvider).preloadInterstitial();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // Clear chat from any previous game
       ref.read(chatProvider.notifier).clear();
 
       // Start background music
-      ref.read(audioServiceProvider).startBgMusic();
+      _audio.startBgMusic();
 
       // Fix: playerConfigs key was inconsistent across callers — support both keys
       final configs = (widget.config['playerConfigs'] ??
@@ -66,6 +73,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             {'name': 'Bot 1', 'type': PlayerType.ai, 'avatar': '🤖'},
           ];
 
+      _started = true;
       ref.read(gameProvider.notifier).initGame(
             playerConfigs: playerConfigs,
             gameMode: widget.config['gameMode'] as String? ?? GameMode.classic,
@@ -78,7 +86,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
       // Initialize Shake Detector
       _shakeDetector = ShakeDetector.autoStart(
-        onPhoneShake: () => _handleShake(),
+        onPhoneShake: (_) => _handleShake(),
         shakeThresholdGravity: 2.7,
       );
     });
@@ -110,7 +118,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   @override
   void dispose() {
     _shakeDetector?.stopListening();
-    ref.read(audioServiceProvider).stopBgMusic();
+    _audio.stopBgMusic();
     super.dispose();
   }
 
@@ -118,7 +126,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   Widget build(BuildContext context) {
     final gameState = ref.watch(gameProvider);
 
-    if (gameState == null) {
+    if (gameState == null || !_started) {
       return const Scaffold(
         backgroundColor: AppColors.darkBg,
         body: Center(child: CircularProgressIndicator()),
@@ -128,7 +136,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     // ── Navigate to result when finished (only once) ──
     if (gameState.isFinished && !_navigated) {
       _navigated = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
         if (!mounted) return;
         final ranked = gameState.rankedPlayers;
         final winnerName = ranked.isNotEmpty ? ranked.first.name : '';
@@ -149,6 +157,15 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           }
         }
 
+        // Let players see the final move before leaving the board. The ad goes
+        // here, ahead of the result screen, so it never covers a button that
+        // someone is about to tap.
+        await Future.delayed(const Duration(milliseconds: 1500));
+        if (!mounted) return;
+        _audio.stopBgMusic();
+        await ref.read(adServiceProvider).showInterstitialAfterGame();
+        if (!context.mounted) return;
+
         context.pushReplacement('/result', extra: {
           'players': ranked
               .map((p) => {'name': p.name, 'rank': p.rank, 'color': p.index})
@@ -162,6 +179,18 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       });
     }
 
+    return PopScope(
+      // The system back button must go through the exit dialog too, otherwise
+      // the game keeps running in the background.
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !gameState.isFinished) _showExitDialog(context);
+      },
+      child: _buildGameView(context, gameState),
+    );
+  }
+
+  Widget _buildGameView(BuildContext context, GameState gameState) {
     return Scaffold(
       backgroundColor: AppColors.lightBg,
       body: SafeArea(
@@ -258,7 +287,11 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           Text(
             _isTournamentGame
                 ? (_isFinals ? '🏆 FINALS' : 'TOURNAMENT')
-                : (widget.config['gameMode'] == GameMode.quick ? '⚡ QUICK LUDO' : '🏠 CLASSIC LUDO'),
+                : switch (gameState.gameMode) {
+                    GameMode.quick => '⚡ QUICK LUDO',
+                    GameMode.master => '🌟 MASTER LUDO',
+                    _ => '🏠 CLASSIC LUDO',
+                  },
             style: GoogleFonts.fredoka(
               fontSize: 20,
               fontWeight: FontWeight.bold,
@@ -426,34 +459,53 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             ),
           ),
           const SizedBox(height: 20),
-          // Big 3D Dice Button
-          GestureDetector(
-             onTap: canRoll ? () {
-                HapticFeedback.heavyImpact();
-                ref.read(gameProvider.notifier).rollDice();
-             } : null,
-             child: Column(
-               children: [
-                 _Big3DDice(
-                   value: gameState.diceValue,
-                   color: currentPlayer.color,
-                   isRolling: gameState.phase == GamePhase.rolling && gameState.isAIExecuting, // Simplified
-                 ),
-                 const SizedBox(height: 8),
-                 Text(
-                   canRoll ? 'TAP TO ROLL' : (gameState.phase == GamePhase.moving ? 'CHOOSE TOKEN' : 'PLEASE WAIT...'),
-                   style: GoogleFonts.fredoka(
-                     fontSize: 14,
-                     fontWeight: FontWeight.bold,
-                     color: AppColors.textDark.withValues(alpha: 0.4),
-                     letterSpacing: 1.2,
-                   ),
-                 ),
-               ],
-             ),
-          ),
+          _buildDiceRow(gameState, canRoll),
         ],
       ),
+    );
+  }
+
+  /// The dice button, with the turn countdown beside it on human turns.
+  Widget _buildDiceRow(GameState gameState, bool canRoll) {
+    return Stack(
+      alignment: Alignment.center,
+      children: [
+        const SizedBox(width: double.infinity),
+        if (!gameState.currentPlayer.isAI && !gameState.isFinished)
+          Positioned(
+            right: 0,
+            child: _TimerRing(
+              seconds: gameState.remainingTurnSeconds,
+              total: gameState.turnTimeSeconds,
+            ),
+          ),
+        GestureDetector(
+          onTap: canRoll
+              ? () {
+                  HapticFeedback.heavyImpact();
+                  ref.read(gameProvider.notifier).rollDice();
+                }
+              : null,
+          child: Column(
+            children: [
+              _Big3DDice(
+                value: gameState.lastDiceValue,
+                rollCount: gameState.rollCount,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                canRoll ? 'TAP TO ROLL' : (gameState.phase == GamePhase.moving ? 'CHOOSE TOKEN' : 'PLEASE WAIT...'),
+                style: GoogleFonts.fredoka(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textDark.withValues(alpha: 0.4),
+                  letterSpacing: 1.2,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -525,10 +577,9 @@ class _BackgroundPatternPainter extends CustomPainter {
 
 class _Big3DDice extends StatelessWidget {
   final int value;
-  final Color color;
-  final bool isRolling;
+  final int rollCount; // changes on every roll, which replays the shake
 
-  const _Big3DDice({required this.value, required this.color, required this.isRolling});
+  const _Big3DDice({required this.value, required this.rollCount});
 
   @override
   Widget build(BuildContext context) {
@@ -548,7 +599,7 @@ class _Big3DDice extends StatelessWidget {
       child: Center(
         child: _buildDiceDots(value),
       ),
-    ).animate(target: isRolling ? 1 : 0).shake(duration: 500.ms).scale(begin: const Offset(1,1), end: const Offset(1.1, 1.1), curve: Curves.elasticOut);
+    ).animate(key: ValueKey(rollCount), autoPlay: rollCount > 0).shake(duration: 400.ms);
   }
 
   Widget _buildDiceDots(int val) {
@@ -583,24 +634,14 @@ class _Big3DDice extends StatelessWidget {
 
 // ── Timer ring widget (Playful Redesign) ──────────────────────────────────────────────────────
 
-class _TimerRing extends StatefulWidget {
+class _TimerRing extends StatelessWidget {
   final int seconds;
   final int total;
   const _TimerRing({required this.seconds, required this.total});
 
   @override
-  State<_TimerRing> createState() => _TimerRingState();
-}
-
-class _TimerRingState extends State<_TimerRing> with SingleTickerProviderStateMixin {
-  @override
-  void initState() {
-    super.initState();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final frac = (widget.total > 0 ? widget.seconds / widget.total : 1.0).clamp(0.0, 1.0);
+    final frac = (total > 0 ? seconds / total : 1.0).clamp(0.0, 1.0);
     return Container(
       width: 44, height: 44,
       padding: const EdgeInsets.all(3),
@@ -614,7 +655,7 @@ class _TimerRingState extends State<_TimerRing> with SingleTickerProviderStateMi
             backgroundColor: AppColors.lightBorder,
             valueColor: AlwaysStoppedAnimation(frac > 0.3 ? AppColors.success : AppColors.error),
           ),
-          Text('${widget.seconds}', style: GoogleFonts.fredoka(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textDark)),
+          Text('$seconds', style: GoogleFonts.fredoka(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.textDark)),
         ],
       ),
     );

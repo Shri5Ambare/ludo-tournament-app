@@ -4,6 +4,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../core/ads/ad_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/settings_provider.dart';
 import '../../widgets/common/board_theme_selector.dart';
@@ -132,6 +133,7 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
           ).animate(delay: 350.ms).fadeIn().slideX(begin: 0.1),
+          const _AdPrivacyButton(),
           const SizedBox(height: 48),
         ],
       ),
@@ -149,6 +151,30 @@ class SettingsScreen extends ConsumerWidget {
         ],
       ),
       child: child,
+    );
+  }
+}
+
+/// Lets players change their ad consent. Google requires this entry point in
+/// regions where consent applies, and it stays hidden everywhere else.
+class _AdPrivacyButton extends ConsumerWidget {
+  const _AdPrivacyButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final ads = ref.read(adServiceProvider);
+    return ValueListenableBuilder<bool>(
+      valueListenable: ads.privacyOptionsRequired,
+      builder: (context, isRequired, _) => isRequired
+          ? Padding(
+              padding: const EdgeInsets.only(top: 16),
+              child: TextButton(
+                onPressed: ads.showPrivacyOptions,
+                child: Text('AD PRIVACY OPTIONS',
+                    style: GoogleFonts.fredoka(fontSize: 14, color: AppColors.primary, fontWeight: FontWeight.bold)),
+              ),
+            )
+          : const SizedBox.shrink(),
     );
   }
 }

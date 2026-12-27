@@ -8,6 +8,8 @@
 -keep class io.flutter.view.** { *; }
 -keep class io.flutter.** { *; }
 -keep class io.flutter.plugins.** { *; }
+# Flutter refers to Play's on-demand modules, which this app doesn't use
+-dontwarn com.google.android.play.core.**
 
 # ── Hive ─────────────────────────────────────────────────────────────────────
 -keep class com.hivedb.** { *; }

@@ -5,9 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../../core/theme/app_theme.dart';
+import '../../widgets/ui/controls.dart';
 import 'package:ludo_tournament_app/core/constants/app_constants.dart';
 import '../../core/constants/board_paths.dart';
 import '../../models/game_models.dart';
@@ -212,19 +212,7 @@ class _HotspotLobbyScreenState extends ConsumerState<HotspotLobbyScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        title: Text(
-          widget.isHost ? 'HOST HOTSPOT' : 'JOIN HOTSPOT',
-          style: GoogleFonts.fredoka(color: Theme.of(context).textTheme.bodyLarge?.color, fontSize: 22, fontWeight: FontWeight.bold),
-        ),
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_ios_rounded, color: Theme.of(context).iconTheme.color),
-          onPressed: () => context.pop(),
-        ),
-      ),
+      appBar: WovenAppBar(title: widget.isHost ? 'Host on this phone' : 'Join a nearby game'),
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
         physics: const BouncingScrollPhysics(),
@@ -281,7 +269,7 @@ class _HotspotLobbyScreenState extends ConsumerState<HotspotLobbyScreen> {
                 ).animate().scale(curve: Curves.elasticOut, duration: 800.ms),
                 const SizedBox(height: 24),
                 Text('YOUR FRIENDS SCAN THIS QR',
-                    style: GoogleFonts.fredoka(fontSize: 12, color: Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha: 0.4), fontWeight: FontWeight.bold, letterSpacing: 1.5)),
+                    style: AppType.body(fontSize: 12, color: Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha: 0.4), fontWeight: FontWeight.bold, letterSpacing: 1.5)),
                 const SizedBox(height: 16),
                 GestureDetector(
                   onTap: () {
@@ -289,7 +277,7 @@ class _HotspotLobbyScreenState extends ConsumerState<HotspotLobbyScreen> {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text('IP Address copied!',
-                            style: GoogleFonts.fredoka(color: Colors.white, fontWeight: FontWeight.bold)),
+                            style: AppType.body(color: Colors.white, fontWeight: FontWeight.bold)),
                         backgroundColor: AppColors.primary,
                         behavior: SnackBarBehavior.floating,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -307,7 +295,7 @@ class _HotspotLobbyScreenState extends ConsumerState<HotspotLobbyScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(_hostAddress!,
-                            style: GoogleFonts.fredoka(
+                            style: AppType.body(
                                 fontSize: 18, color: AppColors.primary, fontWeight: FontWeight.bold)),
                         const SizedBox(width: 8),
                         Icon(Icons.copy_rounded, color: AppColors.primary.withValues(alpha: 0.4), size: 18),
@@ -335,7 +323,7 @@ class _HotspotLobbyScreenState extends ConsumerState<HotspotLobbyScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(color: AppColors.primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
               child: Text('${_connectedPlayers.length}/4',
-                  style: GoogleFonts.fredoka(fontSize: 12, color: AppColors.primary, fontWeight: FontWeight.bold)),
+                  style: AppType.body(fontSize: 12, color: AppColors.primary, fontWeight: FontWeight.bold)),
             ),
           ],
         ),
@@ -355,7 +343,7 @@ class _HotspotLobbyScreenState extends ConsumerState<HotspotLobbyScreen> {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24),
               gradient: _connectedPlayers.length >= 2 
-                  ? const LinearGradient(colors: [AppColors.primary, Color(0xFF7B85FF)])
+                  ? const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark])
                   : null,
               color: _connectedPlayers.length < 2 ? Colors.grey.shade200 : null,
               boxShadow: _connectedPlayers.length >= 2 
@@ -374,7 +362,7 @@ class _HotspotLobbyScreenState extends ConsumerState<HotspotLobbyScreen> {
                 _connectedPlayers.length >= 2
                     ? 'START GAME'
                     : 'WAITING FOR PLAYERS...',
-                style: GoogleFonts.fredoka(fontSize: 18, fontWeight: FontWeight.bold),
+                style: AppType.body(fontSize: 18, fontWeight: FontWeight.bold),
               ),
             ),
           ),
@@ -395,10 +383,10 @@ class _HotspotLobbyScreenState extends ConsumerState<HotspotLobbyScreen> {
       ),
       child: TextField(
         controller: _nameController,
-        style: GoogleFonts.fredoka(color: Theme.of(context).textTheme.bodyLarge?.color, fontSize: 16, fontWeight: FontWeight.w500),
+        style: AppType.body(color: Theme.of(context).textTheme.bodyLarge?.color, fontSize: 16, fontWeight: FontWeight.w500),
         decoration: InputDecoration(
           hintText: 'Enter your name...',
-          hintStyle: GoogleFonts.fredoka(color: Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha: 0.2), fontSize: 16, fontWeight: FontWeight.w500),
+          hintStyle: AppType.body(color: Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha: 0.2), fontSize: 16, fontWeight: FontWeight.w500),
           prefixIcon: Icon(Icons.person_outline_rounded, color: AppColors.primary.withValues(alpha: 0.4), size: 22),
           filled: true,
           fillColor: Colors.transparent,
@@ -441,9 +429,9 @@ class _HotspotLobbyScreenState extends ConsumerState<HotspotLobbyScreen> {
           iconColor: AppColors.primary,
           collapsedIconColor: Theme.of(context).iconTheme.color?.withValues(alpha: 0.3),
           title: Text('Advanced Rules',
-              style: GoogleFonts.fredoka(fontSize: 16, color: Theme.of(context).textTheme.bodyLarge?.color, fontWeight: FontWeight.bold)),
+              style: AppType.body(fontSize: 16, color: Theme.of(context).textTheme.bodyLarge?.color, fontWeight: FontWeight.bold)),
           subtitle: Text('Modify game mechanics',
-              style: GoogleFonts.nunito(fontSize: 12, color: Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha: 0.3), fontWeight: FontWeight.bold)),
+              style: AppType.body(fontSize: 12, color: Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha: 0.3), fontWeight: FontWeight.bold)),
           children: [
              const Padding(
               padding: EdgeInsets.symmetric(horizontal: 12),
@@ -470,7 +458,7 @@ class _HotspotLobbyScreenState extends ConsumerState<HotspotLobbyScreen> {
   Widget _ruleToggle(String title, bool value, ValueChanged<bool> onChanged) {
     return SwitchListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 0),
-      title: Text(title, style: GoogleFonts.fredoka(fontSize: 14, color: Theme.of(context).textTheme.bodyLarge?.color, fontWeight: FontWeight.bold, letterSpacing: 0.5)),
+      title: Text(title, style: AppType.body(fontSize: 14, color: Theme.of(context).textTheme.bodyLarge?.color, fontWeight: FontWeight.bold, letterSpacing: 0.5)),
       value: value,
       onChanged: onChanged,
       activeTrackColor: AppColors.primary.withValues(alpha: 0.2),
@@ -512,12 +500,12 @@ class _HotspotLobbyScreenState extends ConsumerState<HotspotLobbyScreen> {
             children: [
               TextField(
                 controller: _ipController,
-                style: GoogleFonts.fredoka(color: AppColors.textDark, fontSize: 18, fontWeight: FontWeight.bold, letterSpacing: 1),
+                style: AppType.body(color: AppColors.textDark, fontSize: 18, fontWeight: FontWeight.bold, letterSpacing: 1),
                 keyboardType: TextInputType.text,
                 textAlign: TextAlign.center,
                 decoration: InputDecoration(
                   hintText: '192.168.1.X:8765',
-                  hintStyle: GoogleFonts.nunito(color: AppColors.textDark.withValues(alpha: 0.1), fontSize: 18, fontWeight: FontWeight.bold),
+                  hintStyle: AppType.body(color: AppColors.textDark.withValues(alpha: 0.1), fontSize: 18, fontWeight: FontWeight.bold),
                   filled: true,
                   fillColor: AppColors.lightBg,
                   contentPadding: const EdgeInsets.symmetric(vertical: 24),
@@ -534,7 +522,7 @@ class _HotspotLobbyScreenState extends ConsumerState<HotspotLobbyScreen> {
                  child: Container(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(24),
-                    gradient: const LinearGradient(colors: [AppColors.primary, Color(0xFF7B85FF)]),
+                    gradient: const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark]),
                     boxShadow: [
                       BoxShadow(color: AppColors.primary.withValues(alpha: 0.3), blurRadius: 10, offset: const Offset(0, 5)),
                     ],
@@ -550,7 +538,7 @@ class _HotspotLobbyScreenState extends ConsumerState<HotspotLobbyScreen> {
                     child: _isConnecting
                         ? const CircularProgressIndicator(color: Colors.white, strokeWidth: 3)
                         : Text('JOIN SESSION',
-                            style: GoogleFonts.fredoka(fontSize: 18, fontWeight: FontWeight.bold)),
+                            style: AppType.body(fontSize: 18, fontWeight: FontWeight.bold)),
                   ),
                 ),
               ),
@@ -572,7 +560,7 @@ class _HotspotLobbyScreenState extends ConsumerState<HotspotLobbyScreen> {
               Expanded(
                 child: Text(
                   'Make sure you\'re on the same WiFi hotspot as the host. The host will share their IP address or QR code.',
-                  style: GoogleFonts.nunito(
+                  style: AppType.body(
                       fontSize: 13, color: AppColors.info, fontWeight: FontWeight.bold),
                 ),
               ),
@@ -615,7 +603,7 @@ class _StatusCard extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: GoogleFonts.fredoka(
+              style: AppType.body(
                       fontSize: 14,
                       color: isError ? AppColors.error : AppColors.primary,
                       fontWeight: FontWeight.bold)
@@ -636,7 +624,7 @@ class _SectionTitle extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(left: 4),
       child: Text(title,
-          style: GoogleFonts.fredoka(
+          style: AppType.body(
               fontSize: 14, color: AppColors.textDark.withValues(alpha: 0.4), fontWeight: FontWeight.bold, letterSpacing: 1.5)),
     );
   }
@@ -677,7 +665,7 @@ class _PlayerRow extends StatelessWidget {
           const SizedBox(width: 16),
           Expanded(
             child: Text(name,
-                style: GoogleFonts.fredoka(
+                style: AppType.body(
                     fontSize: 16, color: AppColors.textDark, fontWeight: FontWeight.bold)),
           ),
           if (isHost)
@@ -688,7 +676,7 @@ class _PlayerRow extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text('HOST',
-                  style: GoogleFonts.fredoka(
+                  style: AppType.body(
                       fontSize: 10,
                       color: AppColors.accent,
                       fontWeight: FontWeight.bold,
@@ -702,7 +690,7 @@ class _PlayerRow extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text('READY',
-                  style: GoogleFonts.fredoka(
+                  style: AppType.body(
                       fontSize: 10,
                       color: AppColors.greenPlayer,
                       fontWeight: FontWeight.bold,

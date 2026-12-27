@@ -5,6 +5,7 @@ import '../models/game_models.dart';
 import '../game_engine/game_engine.dart';
 import '../ai/ai_engine.dart';
 import '../core/constants/app_constants.dart';
+import '../core/motion.dart';
 import '../services/audio_service.dart';
 import '../services/supabase_service.dart';
 
@@ -20,6 +21,11 @@ class GameNotifier extends StateNotifier<GameState?> {
   final Ref _ref;
   Timer? _turnTimer;
   Timer? _aiTimer;
+  Timer? _stepTimer; // runs _pendingStep
+  Timer? _effectTimer; // landing sounds
+  void Function()? _pendingStep;
+
+  AudioService get _audio => _ref.read(audioServiceProvider);
   StreamSubscription? _remoteSub;
 
   GameNotifier(this._ref) : super(null);
@@ -56,22 +62,14 @@ class GameNotifier extends StateNotifier<GameState?> {
   }
 
   void _handleRemoteEvent(GameEvent event) {
-    final currentState = state;
-    if (currentState == null || !currentState.isOnline) return;
-
+    if (state == null || !state!.isOnline) return;
+    _settle(); // Finish anything still animating before applying the next event
     switch (event.type) {
       case 'roll_dice':
-        final diceValue = event.payload['value'] as int;
-        _ref.read(audioServiceProvider).playDiceRoll();
-        state = GameEngine.applyDiceRoll(currentState, diceValue);
-        _afterStateUpdate();
+        _beginRoll(event.payload['value'] as int);
         break;
       case 'move_token':
-        final tokenId = event.payload['tokenId'] as int;
-        final newState = GameEngine.moveToken(currentState, tokenId);
-        _playMoveSound(currentState, newState, tokenId);
-        state = newState;
-        _afterStateUpdate();
+        _move(event.payload['tokenId'] as int);
         break;
       case 'sync_state':
         // Optional: full state resync if drift occurs
@@ -79,212 +77,176 @@ class GameNotifier extends StateNotifier<GameState?> {
     }
   }
 
-  /// Roll the dice
+  /// Roll the die for the player on this device.
   void rollDice() {
-    final currentState = state;
-    if (currentState == null) return;
-    if (currentState.hasRolled) return;
-    if (currentState.phase != GamePhase.rolling) return;
-    if (currentState.currentPlayer.isAI) return;
+    final s = state;
+    if (s == null || s.isBusy || s.hasRolled) return;
+    if (s.phase != GamePhase.rolling || s.currentPlayer.isAI) return;
 
-    _cancelTimers();
-    final diceValue = GameEngine.rollDice();
-    _ref.read(audioServiceProvider).playDiceRoll();
-
-    if (currentState.isOnline) {
+    final value = GameEngine.rollDice();
+    if (s.isOnline) {
       _ref.read(supabaseServiceProvider).broadcastEvent(GameEvent(
         type: 'roll_dice',
-        playerId: '${currentState.currentPlayerIndex}',
-        payload: {'value': diceValue, 'playerIndex': currentState.currentPlayerIndex},
+        playerId: '${s.currentPlayerIndex}',
+        payload: {'value': value, 'playerIndex': s.currentPlayerIndex},
       ));
     }
-
-    state = GameEngine.applyDiceRoll(currentState, diceValue);
-    _afterStateUpdate();
+    _beginRoll(value);
   }
 
-  /// Select a token to move (called when player taps token)
+  /// Move the pawn the player tapped.
   void selectToken(int tokenId) {
-    final currentState = state;
-    if (currentState == null) return;
-    if (currentState.phase != GamePhase.moving) return;
-    if (!currentState.movableTokenIds.contains(tokenId)) return;
-    if (currentState.currentPlayer.isAI) return;
+    final s = state;
+    if (s == null || s.isBusy || s.phase != GamePhase.moving) return;
+    if (!s.movableTokenIds.contains(tokenId) || s.currentPlayer.isAI) return;
 
-    _cancelTimers();
-    if (currentState.isOnline) {
+    if (s.isOnline) {
       _ref.read(supabaseServiceProvider).broadcastEvent(GameEvent(
         type: 'move_token',
-        playerId: '${currentState.currentPlayerIndex}',
-        payload: {'tokenId': tokenId, 'playerIndex': currentState.currentPlayerIndex},
+        playerId: '${s.currentPlayerIndex}',
+        payload: {'tokenId': tokenId, 'playerIndex': s.currentPlayerIndex},
       ));
     }
-
-    final newState = GameEngine.moveToken(currentState, tokenId);
-    state = newState;
-    _playMoveSound(currentState, newState, tokenId);
-    _afterStateUpdate();
+    _move(tokenId);
   }
 
-  /// Reset game
+  /// Leave the game
   void resetGame() {
     _cancelTimers();
     state = null;
   }
 
-  // ─────────────────────────────────────────────
-  // Turn Timer
-  // ─────────────────────────────────────────────
+  // ── Turn pacing ───────────────────────────────────────────────────────────
+  // Each step shows on the board before the next one starts:
+  // die tumbles -> value can be read -> pawns hop -> next turn.
+
+  void _beginRoll(int value) {
+    final s = state;
+    if (s == null) return;
+    _cancelTimers();
+    _audio.playDiceRoll();
+    final hasMove =
+        GameEngine.getMovableTokens(s, s.currentPlayer, value).isNotEmpty;
+    state = s.copyWith(isRolling: true, lastDiceValue: value);
+    _after(Motion.roll + (hasMove ? Motion.readRoll : Motion.readNoMove), () {
+      final rolled = state!.copyWith(isRolling: false);
+      _commit(rolled, GameEngine.applyDiceRoll(rolled, value));
+    });
+  }
+
+  void _move(int tokenId) {
+    final s = state;
+    if (s == null) return;
+    _cancelTimers();
+    _commit(s, GameEngine.moveToken(s, tokenId));
+  }
+
+  void _commit(GameState before, GameState after) {
+    final motions = Motion.between(before, after);
+    if (motions.isEmpty) {
+      state = after;
+      _nextStep();
+      return;
+    }
+    final hops = motions.where((m) => m.hops);
+    if (hops.isNotEmpty) _audio.playHops(hops.first.steps.length - 1);
+    state = after.copyWith(isMoving: true);
+    final landing = hops.isEmpty ? Duration.zero : hops.first.length;
+    _effectTimer = Timer(landing, () {
+      if (motions.any((m) => !m.hops)) {
+        _audio.playTokenCut();
+      } else if (_finishedPawns(after) > _finishedPawns(before)) {
+        _audio.playTokenHome();
+      }
+    });
+    _after(Motion.total(motions), () {
+      state = state!.copyWith(isMoving: false);
+      _nextStep();
+    });
+  }
+
+  static int _finishedPawns(GameState s) =>
+      s.players.fold(0, (n, p) => n + p.finishedTokenCount);
+
+  void _nextStep() {
+    final s = state;
+    if (s == null) return;
+    if (s.isFinished) {
+      _cancelTimers();
+      _audio.playWin();
+      return;
+    }
+    state = s.copyWith(remainingTurnSeconds: s.turnTimeSeconds);
+    _startTurnTimer();
+    _triggerAIIfNeeded();
+  }
+
+  void _after(Duration delay, void Function() step) {
+    _pendingStep = step;
+    _stepTimer = Timer(delay, _runPendingStep);
+  }
+
+  void _runPendingStep() {
+    final step = _pendingStep;
+    _pendingStep = null;
+    _stepTimer?.cancel();
+    if (state != null) step?.call();
+  }
+
+  void _settle() {
+    while (_pendingStep != null) {
+      _runPendingStep();
+    }
+  }
 
   void _startTurnTimer() {
-    final currentState = state;
-    if (currentState == null) return;
-
     _turnTimer?.cancel();
     _turnTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       final s = state;
       if (s == null || s.isFinished) {
         timer.cancel();
-        return;
-      }
-      if (s.remainingTurnSeconds <= 1) {
-        timer.cancel();
-        _autoSkipTurn();
+      } else if (s.remainingTurnSeconds > 1) {
+        state = s.copyWith(remainingTurnSeconds: s.remainingTurnSeconds - 1);
       } else {
-        state = s.copyWith(
-          remainingTurnSeconds: s.remainingTurnSeconds - 1,
-        );
+        // Out of time: play on the player's behalf
+        timer.cancel();
+        if (!s.hasRolled) {
+          _beginRoll(GameEngine.rollDice());
+        } else if (s.movableTokenIds.isNotEmpty) {
+          _move(s.movableTokenIds.first);
+        }
       }
     });
   }
 
-  void _autoSkipTurn() {
-    final currentState = state;
-    if (currentState == null) return;
-    // Auto-roll if not rolled yet
-    if (!currentState.hasRolled) {
-      final diceValue = GameEngine.rollDice();
-      state = GameEngine.applyDiceRoll(currentState, diceValue);
-      _afterStateUpdate();
-      return;
-    }
-    // Auto-pick first movable token
-    if (currentState.movableTokenIds.isNotEmpty) {
-      state = GameEngine.moveToken(currentState, currentState.movableTokenIds.first);
-      _afterStateUpdate();
-    }
-  }
-
-  // ─────────────────────────────────────────────
-  // AI Logic
-  // ─────────────────────────────────────────────
-
   void _triggerAIIfNeeded() {
-    final currentState = state;
-    if (currentState == null || currentState.isFinished) return;
-    if (!currentState.currentPlayer.isAI) return;
-
+    final s = state;
+    if (s == null || s.isFinished || !s.currentPlayer.isAI) return;
     _aiTimer?.cancel();
-    _aiTimer = Timer(
-      const Duration(milliseconds: AppConstants.aiThinkDelayMs),
-      _executeAITurn,
-    );
-  }
-
-  void _executeAITurn() {
-    final currentState = state;
-    if (currentState == null || currentState.isFinished) return;
-    final player = currentState.currentPlayer;
-    if (!player.isAI) return;
-
-    if (!currentState.hasRolled) {
-      // AI rolls
-      final diceValue = GameEngine.rollDice();
-      _ref.read(audioServiceProvider).playDiceRoll();
-      state = GameEngine.applyDiceRoll(currentState, diceValue);
-      _afterStateUpdate();
-    } else if (currentState.movableTokenIds.isNotEmpty) {
-      // AI picks token
-      _aiTimer?.cancel();
-      _aiTimer = Timer(
-        const Duration(milliseconds: AppConstants.aiMoveDelayMs),
-        () {
-          final s = state;
-          if (s == null) return;
-          final tokenId = AIEngine.chooseToken(
-            player: s.currentPlayer,
-            movableTokenIds: s.movableTokenIds,
-            allPlayers: s.players,
-            diceValue: s.diceValue,
-            difficulty: s.currentPlayer.aiDifficulty,
-            rules: s.customRules,
-          );
-          final newS = GameEngine.moveToken(s, tokenId);
-          _playMoveSound(s, newS, tokenId);
-          state = newS;
-          _afterStateUpdate();
-        },
-      );
-    }
-  }
-
-  void _afterStateUpdate() {
-    final currentState = state;
-    if (currentState == null) return;
-
-    // Win sound
-    if (currentState.isFinished) {
-      _ref.read(audioServiceProvider).playWin();
-      _cancelTimers();
-      return;
-    }
-
-    // Reset turn timer
-    state = currentState.copyWith(
-      remainingTurnSeconds: currentState.turnTimeSeconds,
-    );
-    _startTurnTimer();
-    _triggerAIIfNeeded();
-  }
-
-  /// Play the right sound based on what changed between before/after move
-  void _playMoveSound(GameState before, GameState after, int tokenId) {
-    final audio = _ref.read(audioServiceProvider);
-
-    // Check if a token was cut (opponent token returned home)
-    int beforeActive = before.players
-        .expand((p) => p.tokens)
-        .where((t) => t.isActive)
-        .length;
-    int afterActive = after.players
-        .expand((p) => p.tokens)
-        .where((t) => t.isActive)
-        .length;
-    if (afterActive < beforeActive) {
-      audio.playTokenCut();
-      return;
-    }
-
-    // Check if our token just finished (reached home)
-    final playerIdx = before.currentPlayerIndex;
-    final beforeFinished = before.players[playerIdx].tokens
-        .where((t) => t.isFinished).length;
-    final afterFinished = after.players[playerIdx].tokens
-        .where((t) => t.isFinished).length;
-    if (afterFinished > beforeFinished) {
-      audio.playTokenHome();
-      return;
-    }
-
-    // Regular move
-    audio.playTokenMove();
+    _aiTimer = Timer(Motion.botThinks, () {
+      final s = state;
+      if (s == null || s.isFinished || !s.currentPlayer.isAI) return;
+      if (!s.hasRolled) {
+        _beginRoll(GameEngine.rollDice());
+      } else if (s.movableTokenIds.isNotEmpty) {
+        _move(AIEngine.chooseToken(
+          player: s.currentPlayer,
+          movableTokenIds: s.movableTokenIds,
+          allPlayers: s.players,
+          diceValue: s.diceValue,
+          difficulty: s.currentPlayer.aiDifficulty,
+          rules: s.customRules,
+        ));
+      }
+    });
   }
 
   void _cancelTimers() {
     _turnTimer?.cancel();
     _aiTimer?.cancel();
-    _turnTimer = null;
-    _aiTimer = null;
+    _stepTimer?.cancel();
+    _effectTimer?.cancel();
+    _pendingStep = null;
   }
 
   @override

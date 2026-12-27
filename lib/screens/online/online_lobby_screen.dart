@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:ludo_tournament_app/core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
+import '../../widgets/ui/controls.dart';
 import '../../models/game_models.dart';
 import '../../providers/chat_provider.dart';
 import '../../services/supabase_service.dart';
@@ -146,17 +146,7 @@ class _OnlineLobbyScreenState extends ConsumerState<OnlineLobbyScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.lightBg,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        centerTitle: true,
-        title: Text(widget.isHost ? 'HOST LOBBY' : 'ONLINE LOBBY',
-            style: GoogleFonts.fredoka(color: AppColors.textDark, fontSize: 20, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_rounded, color: AppColors.textDark),
-          onPressed: () => context.pop(),
-        ),
-      ),
+      appBar: WovenAppBar(title: widget.isHost ? 'Your room' : 'Joined room'),
       body: _isLoading 
           ? const Center(child: CircularProgressIndicator())
           : SingleChildScrollView(
@@ -197,12 +187,12 @@ class _OnlineLobbyScreenState extends ConsumerState<OnlineLobbyScreen> {
       ),
       child: Column(
         children: [
-          Text('ROOM CODE', style: GoogleFonts.fredoka(fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.bold, letterSpacing: 2)),
+          Text('ROOM CODE', style: AppType.body(fontSize: 12, color: AppColors.textMuted, fontWeight: FontWeight.bold, letterSpacing: 2)),
           const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(room.code, style: GoogleFonts.fredoka(fontSize: 42, color: AppColors.primary, fontWeight: FontWeight.bold, letterSpacing: 4)),
+              Text(room.code, style: AppType.body(fontSize: 42, color: AppColors.primary, fontWeight: FontWeight.bold, letterSpacing: 4)),
               const SizedBox(width: 16),
               IconButton(
                 icon: const Icon(Icons.copy_rounded, color: AppColors.primary),
@@ -299,7 +289,7 @@ class _OnlineLobbyScreenState extends ConsumerState<OnlineLobbyScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(title, style: GoogleFonts.fredoka(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textDark)),
+          Text(title, style: AppType.body(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textDark)),
           Switch.adaptive(
             value: value,
             onChanged: widget.isHost ? onChanged : null,
@@ -318,7 +308,7 @@ class _OnlineLobbyScreenState extends ConsumerState<OnlineLobbyScreen> {
       height: 64,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
-        gradient: canStart ? const LinearGradient(colors: [AppColors.primary, Color(0xFF7B85FF)]) : null,
+        gradient: canStart ? const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark]) : null,
         color: canStart ? null : Colors.grey[300],
         boxShadow: canStart ? [
           BoxShadow(color: AppColors.primary.withValues(alpha: 0.3), blurRadius: 15, offset: const Offset(0, 8)),
@@ -331,7 +321,7 @@ class _OnlineLobbyScreenState extends ConsumerState<OnlineLobbyScreen> {
           shadowColor: Colors.transparent,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         ),
-        child: Text('START GAME', style: GoogleFonts.fredoka(fontSize: 18, fontWeight: FontWeight.bold, letterSpacing: 1.5, color: Colors.white)),
+        child: Text('START GAME', style: AppType.body(fontSize: 18, fontWeight: FontWeight.bold, letterSpacing: 1.5, color: Colors.white)),
       ),
     );
   }
@@ -346,7 +336,7 @@ class _OnlineLobbyScreenState extends ConsumerState<OnlineLobbyScreen> {
         border: Border.all(color: AppColors.primary.withValues(alpha: 0.1)),
       ),
       child: Center(
-        child: Text('WAITING FOR HOST...', style: GoogleFonts.fredoka(fontSize: 16, color: AppColors.primary, fontWeight: FontWeight.bold, letterSpacing: 1)),
+        child: Text('WAITING FOR HOST...', style: AppType.body(fontSize: 16, color: AppColors.primary, fontWeight: FontWeight.bold, letterSpacing: 1)),
       ),
     );
   }
@@ -371,7 +361,7 @@ class _OnlineStatusBanner extends StatelessWidget {
             child: CircularProgressIndicator(strokeWidth: 2, valueColor: AlwaysStoppedAnimation(AppColors.primary)),
           ),
           const SizedBox(width: 12),
-          Text(message, style: GoogleFonts.fredoka(fontSize: 12, color: AppColors.primary, fontWeight: FontWeight.bold, letterSpacing: 1)),
+          Text(message, style: AppType.body(fontSize: 12, color: AppColors.primary, fontWeight: FontWeight.bold, letterSpacing: 1)),
         ],
       ),
     );
@@ -403,8 +393,8 @@ class _OnlinePlayerTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(player.name.toUpperCase(), style: GoogleFonts.fredoka(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textDark)),
-                Text('PLAYER', style: GoogleFonts.fredoka(fontSize: 10, color: AppColors.textMuted, fontWeight: FontWeight.bold, letterSpacing: 1)),
+                Text(player.name.toUpperCase(), style: AppType.body(fontSize: 16, fontWeight: FontWeight.bold, color: AppColors.textDark)),
+                Text('PLAYER', style: AppType.body(fontSize: 10, color: AppColors.textMuted, fontWeight: FontWeight.bold, letterSpacing: 1)),
               ],
             ),
           ),
@@ -445,8 +435,8 @@ class _SettingRow extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: GoogleFonts.fredoka(fontSize: 10, color: AppColors.textMuted, fontWeight: FontWeight.bold, letterSpacing: 1)),
-                Text(value, style: GoogleFonts.fredoka(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textDark)),
+                Text(label, style: AppType.body(fontSize: 10, color: AppColors.textMuted, fontWeight: FontWeight.bold, letterSpacing: 1)),
+                Text(value, style: AppType.body(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.textDark)),
               ],
             ),
             const Spacer(),
@@ -466,7 +456,7 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Align(
       alignment: Alignment.centerLeft,
-      child: Text(title, style: GoogleFonts.fredoka(fontSize: 14, color: AppColors.textMuted, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
+      child: Text(title, style: AppType.body(fontSize: 14, color: AppColors.textMuted, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
     );
   }
 }

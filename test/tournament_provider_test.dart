@@ -23,4 +23,29 @@ void main() {
           winners.map((p) => (p.name, p.isBot)));
     }
   });
+
+  test('people are spread across groups and bot-only matches can be skipped', () {
+    final t = TournamentNotifier()
+      ..createTournament(
+        name: 'Cup',
+        playerNames: ['Asha', 'Bot 1', 'Bot 2', 'Bot 3', 'Bot 4', 'Bina'],
+        botIndexes: {1, 2, 3, 4},
+        type: TournamentType.offline,
+      );
+    final groups = t.state!.groups;
+    expect(groups.map((g) => g.players.length), [4, 4]);
+    expect(groups.map((g) => g.players.where((p) => !p.isBot).single.name),
+        ['Asha', 'Bina']);
+    t.playBotMatch(groupIndex: 0);
+    t.playBotMatch(groupIndex: 1);
+    t.playBotMatch();
+    expect(t.state!.isComplete, isTrue);
+    expect(t.state!.roundWinners.map((p) => p.name), contains(t.state!.champion!.name));
+  });
+
+  test('two players with the same name stay distinct', () {
+    final names = TournamentState.buildGroups(['Ram', 'Ram', 'Sita', 'Hari', 'Ram'])
+        .expand((g) => g.players.map((p) => p.name));
+    expect(names.toSet().length, names.length);
+  });
 }

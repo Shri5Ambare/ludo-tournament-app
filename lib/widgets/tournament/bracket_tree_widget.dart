@@ -1,6 +1,5 @@
 // lib/widgets/tournament/bracket_tree_widget.dart
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/tournament_model.dart';
 
@@ -18,7 +17,7 @@ class BracketTreeWidget extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: Text('Tournament Bracket',
-              style: GoogleFonts.fredoka(
+              style: AppType.body(
                   fontSize: 18, color: Colors.white, fontWeight: FontWeight.bold)),
         ),
 
@@ -86,7 +85,7 @@ class BracketTreeWidget extends StatelessWidget {
       child: Text(
         label,
         textAlign: TextAlign.center,
-        style: GoogleFonts.fredoka(
+        style: AppType.body(
             fontSize: 12, color: color, letterSpacing: 1),
       ),
     );
@@ -114,7 +113,7 @@ class _GroupNode extends StatelessWidget {
           Row(
             children: [
               Text(group.groupLabel,
-                  style: GoogleFonts.fredoka(
+                  style: AppType.body(
                       fontSize: 13, color: color, fontWeight: FontWeight.bold)),
               const Spacer(),
               if (group.isComplete)
@@ -132,7 +131,7 @@ class _GroupNode extends StatelessWidget {
                     Expanded(
                       child: Text(
                         p.name,
-                        style: GoogleFonts.nunito(
+                        style: AppType.body(
                           fontSize: 11,
                           color: group.winnerName == p.name
                               ? AppColors.accent
@@ -176,7 +175,7 @@ class _WinnerNode extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(player.name,
-                style: GoogleFonts.fredoka(
+                style: AppType.body(
                     fontSize: 13, color: Colors.white),
                 overflow: TextOverflow.ellipsis),
           ),
@@ -207,7 +206,7 @@ class _PlaceholderNode extends StatelessWidget {
               color: AppColors.textMuted, size: 16),
           const SizedBox(width: 8),
           Text(label,
-              style: GoogleFonts.nunito(
+              style: AppType.body(
                   fontSize: 12, color: AppColors.textMuted)),
         ],
       ),
@@ -245,10 +244,10 @@ class _ChampionNode extends StatelessWidget {
           const Text('🏆', style: TextStyle(fontSize: 28)),
           const SizedBox(height: 4),
           Text('CHAMPION',
-              style: GoogleFonts.fredoka(
+              style: AppType.body(
                   fontSize: 12, color: AppColors.accent, letterSpacing: 2)),
           Text(champion.name,
-              style: GoogleFonts.fredoka(fontSize: 15, color: Colors.white),
+              style: AppType.body(fontSize: 15, color: Colors.white),
               textAlign: TextAlign.center),
         ],
       ),

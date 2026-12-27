@@ -215,32 +215,15 @@ Or via Dashboard: **Database → Replication → Tables** → toggle each table.
 
 ---
 
-## 3. 🎵 Audio Assets
+## 3. 🎵 Sounds
 
-Place `.mp3` files in `assets/audio/`:
-
-| File | Used for |
-|------|----------|
-| `dice_roll.mp3` | Dice rolling |
-| `token_move.mp3` | Token moving on board |
-| `token_cut.mp3` | Token getting cut |
-| `token_home.mp3` | Token reaching home |
-| `game_win.mp3` | Win fanfare |
-| `game_lose.mp3` | Loss sound |
-| `bg_music.mp3` | Background music loop |
-| `button_tap.mp3` | UI button tap |
-
-Free sources: [freesound.org](https://freesound.org) · [mixkit.co](https://mixkit.co/free-sound-effects/)
+Sound effects are included in `assets/audio/` as `.wav` files. To use your own, replace a file and keep its name. `hop_1.wav` to `hop_6.wav` hold one tap per square, 150 ms apart, to match `Motion.hop` in `lib/core/motion.dart`.
 
 ---
 
-## 4. 🔤 Font Assets
+## 4. 🔤 Fonts
 
-Place in `assets/fonts/`:
-- `Fredoka-Regular.ttf`, `Fredoka-Bold.ttf`
-- `Nunito-Regular.ttf`, `Nunito-Bold.ttf`
-
-Download: [fonts.google.com](https://fonts.google.com)
+Yatra One and Mukta are included in `assets/fonts/` with their open font licences. Nothing to download.
 
 ---
 
@@ -325,10 +308,10 @@ flutter build appbundle --release \
 The app ships with Google's **test ads**, which earn nothing. To earn money:
 
 1. Create an account at [admob.google.com](https://admob.google.com) and add an **Android** app.
-2. Create two ad units: one **Banner** and one **Interstitial**.
+2. Create three ad units: **Banner**, **Interstitial** and **Rewarded**.
 3. Paste the IDs:
    - App ID (`ca-app-pub-…~…`) → `admobAppId` in `android/gradle.properties`
-   - Ad unit IDs (`ca-app-pub-…/…`) → `_liveBannerId` and `_liveInterstitialId` in `lib/core/ads/ad_config.dart`
+   - Ad unit IDs (`ca-app-pub-…/…`) → `_liveBannerId`, `_liveInterstitialId` and `_liveRewardedId` in `lib/core/ads/ad_config.dart`
 4. In AdMob, open **Privacy & messaging** and publish a European regulations (GDPR) message. The app shows it where required.
 5. After publishing on Google Play, link the store listing in AdMob and set up `app-ads.txt` on your developer website.
 
@@ -338,6 +321,7 @@ Only release builds use your live IDs. **Never tap your own live ads**: it can g
 |----|-------|-------|
 | Banner | Home, Leaderboard | – |
 | Full screen | After a game, before the result | Not after the first game of a session, then at most one every 3 minutes |
+| Reward video | Result screen, after beating bots | Only when the player taps to double their coins |
 
 Change the limits in `lib/core/ads/ad_config.dart`.
 
@@ -353,8 +337,6 @@ In the Play Console, declare that the app contains ads and uses the advertising 
 - [ ] Realtime enabled on `game_events`, `room_players`, `spectators`, `game_invites`
 - [ ] Anonymous sign-ins enabled in Auth settings
 - [ ] Live AdMob IDs set, and test ads seen on a real phone first
-- [ ] Audio files in `assets/audio/`
-- [ ] Font files in `assets/fonts/`
 - [ ] `applicationId` updated (`android/app/build.gradle`)
 - [ ] Release keystore generated + `key.properties` created
 - [ ] Tested on device: `flutter run --release`

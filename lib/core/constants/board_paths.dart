@@ -1,5 +1,6 @@
 // lib/core/constants/board_paths.dart
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 
 /// Defines the complete Ludo board paths for all 4 players.
 /// The board is a 15x15 grid. Each cell is identified by (row, col).
@@ -42,10 +43,10 @@ class BoardPaths {
 
   /// Player colors
   static const List<Color> playerColors = [
-    Color(0xFFE53935), // Red
-    Color(0xFF1E88E5), // Blue (Swapped with Green)
-    Color(0xFFFDD835), // Yellow
-    Color(0xFF43A047), // Green (Swapped with Blue)
+    AppColors.redPlayer,
+    AppColors.bluePlayer,
+    AppColors.yellowPlayer,
+    AppColors.greenPlayer,
   ];
 
   static const List<Color> playerColorsDark = [

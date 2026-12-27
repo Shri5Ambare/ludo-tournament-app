@@ -25,6 +25,12 @@ class AdService {
   InterstitialAd? _interstitial;
   DateTime? _loadedAt;
   bool _isLoading = false;
+
+  RewardedAd? _rewarded;
+  bool _isLoadingRewarded = false;
+
+  /// Whether a reward video can be offered right now.
+  final ValueNotifier<bool> rewardedReady = ValueNotifier(false);
   bool _isStarting = false;
 
   /// Asks for consent where the law requires it, then starts the ads SDK.
@@ -57,7 +63,7 @@ class AdService {
       );
       await MobileAds.instance.initialize();
       isReady.value = true;
-      preloadInterstitial();
+      preload();
     } catch (e) {
       debugPrint('Ads failed to start: $e');
     } finally {
@@ -67,6 +73,60 @@ class AdService {
 
   void showPrivacyOptions() =>
       ConsentForm.showPrivacyOptionsForm((_) => _start());
+
+  /// Gets ads ready for the end of the next game.
+  void preload() {
+    preloadInterstitial();
+    _preloadRewarded();
+  }
+
+  void _preloadRewarded() {
+    if (!isReady.value || _isLoadingRewarded || _rewarded != null) return;
+    _isLoadingRewarded = true;
+    RewardedAd.load(
+      adUnitId: AdConfig.rewardedId,
+      request: const AdRequest(),
+      rewardedAdLoadCallback: RewardedAdLoadCallback(
+        onAdLoaded: (ad) {
+          _isLoadingRewarded = false;
+          _rewarded = ad;
+          rewardedReady.value = true;
+        },
+        onAdFailedToLoad: (error) {
+          _isLoadingRewarded = false;
+          debugPrint('Rewarded ad failed to load: $error');
+        },
+      ),
+    );
+  }
+
+  /// Plays a reward video. Completes with true only if the reward was earned.
+  Future<bool> showRewarded() async {
+    final ad = _rewarded;
+    if (ad == null) return false;
+    _rewarded = null;
+    rewardedReady.value = false;
+
+    var earned = false;
+    final closed = Completer<bool>();
+    void finish(Ad ad) {
+      ad.dispose();
+      if (!closed.isCompleted) closed.complete(earned);
+      _preloadRewarded();
+    }
+
+    ad.fullScreenContentCallback = FullScreenContentCallback(
+      onAdDismissedFullScreenContent: finish,
+      onAdFailedToShowFullScreenContent: (ad, _) => finish(ad),
+    );
+    try {
+      await ad.show(onUserEarnedReward: (_, __) => earned = true);
+    } catch (e) {
+      debugPrint('Rewarded ad failed to show: $e');
+      finish(ad);
+    }
+    return closed.future;
+  }
 
   /// Loads the next full-screen ad if there isn't a fresh one waiting.
   void preloadInterstitial() {

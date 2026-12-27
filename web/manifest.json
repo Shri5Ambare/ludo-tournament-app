@@ -1,11 +1,11 @@
 {
-    "name": "ludo_tournament_app",
-    "short_name": "ludo_tournament_app",
+    "name": "Ludo Tournament",
+    "short_name": "Ludo Tournament",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#0C4A50",
+    "theme_color": "#0C4A50",
+    "description": "Ludo for one to sixteen players, on a woven board.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -28,8 +28,8 @@ A full-featured Flutter Ludo game with **Tournament Mode** — inspired by Ludo 
 - Live bracket visualization
 
 ### 🎨 UI/UX
-- Dark / Light theme
-- 5 board themes: Classic, Neon, Space, Forest, Diwali
+- Cloth board with Dhaka-weave borders, wooden pawns and a tumbling 3D die
+- 6 boards to win with coins: Dhaka, Sayapatri, Terai, Durbar, Tihar, Night market
 - Smooth animations (flutter_animate)
 - Confetti on win
 - Player profiles, XP, coins, achievements
@@ -68,9 +68,9 @@ lib/
 | State | Riverpod 2.x |
 | Navigation | GoRouter |
 | Storage | Hive + SharedPreferences |
-| Animations | flutter_animate + Lottie |
+| Animations | flutter_animate + CustomPainter |
 | Audio | audioplayers |
-| Fonts | Google Fonts (Fredoka + Nunito) |
+| Fonts | Yatra One + Mukta (bundled, SIL OFL) |
 | Confetti | confetti |
 
 ---
@@ -104,7 +104,7 @@ flutter run
 - [x] Phase 4: Tournament Mode (offline)
 - [ ] Phase 5: Hotspot LAN multiplayer
 - [ ] Phase 6: Online backend (Supabase)
-- [ ] Phase 7: UI polish, themes, sounds
+- [x] Phase 7: UI polish, themes, sounds
 
 ---
 

@@ -30,7 +30,6 @@ dependencies:
   shared_preferences: ^2.2.2
 
   # UI & Utils
-  google_fonts: ^6.1.0
   flutter_svg: ^2.0.9
   cached_network_image: ^3.3.1
   uuid: ^4.2.2
@@ -71,5 +70,19 @@ flutter:
   assets:
     - assets/images/
     - assets/audio/
+    - assets/fonts/yatraone-OFL.txt
+    - assets/fonts/mukta-OFL.txt
+
+  fonts:
+    - family: YatraOne
+      fonts:
+        - asset: assets/fonts/YatraOne-Regular.ttf
+    - family: Mukta
+      fonts:
+        - asset: assets/fonts/Mukta-Regular.ttf
+        - asset: assets/fonts/Mukta-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Mukta-ExtraBold.ttf
+          weight: 800
 
 

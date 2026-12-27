@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ludo_tournament_app/ai/ai_engine.dart';
 import 'package:ludo_tournament_app/core/constants/app_constants.dart';
 import 'package:ludo_tournament_app/core/constants/board_paths.dart';
+import 'package:ludo_tournament_app/core/motion.dart';
 import 'package:ludo_tournament_app/game_engine/game_engine.dart';
 import 'package:ludo_tournament_app/models/game_models.dart';
 
@@ -20,7 +21,7 @@ GameState place(GameState s, int player, int token, int position) {
   tokens[token] = tokens[token].copyWith(
     state: position == 58
         ? TokenState.finished
-        : BoardPaths.isSafePosition(player, position)
+        : BoardPaths.isSafePosition(players[player].seat, position)
             ? TokenState.safe
             : TokenState.active,
     position: position,
@@ -159,7 +160,6 @@ void main() {
     final s = GameEngine.applyDiceRoll(newGame(2), 4);
     expect(s.currentPlayerIndex, 1);
     expect(s.lastDiceValue, 4);
-    expect(s.rollCount, 1);
   });
 
   test('quick mode is won with two tokens home', () {
@@ -170,9 +170,43 @@ void main() {
     expect(s.players.map((p) => p.rank), [1, 2]);
   });
 
+  group('pawn motion', () {
+    test('visits every square, including the turn into the home lane', () {
+      final before = place(newGame(2), 0, 0, 48);
+      final m = Motion.between(before, place(before, 0, 0, 54)).single;
+      expect(m.steps, [48, 49, 50, 52, 53, 54]);
+      expect(m.length, Motion.hop * 5);
+    });
+
+    test('a cut pawn waits for the attacker to land before going home', () {
+      final before = place(place(newGame(2), 0, 0, 25), 1, 0, 1);
+      final after = GameEngine.applyDiceRoll(before, 2);
+      final motions = Motion.between(before, after);
+      expect(motions.map((m) => m.playerIndex), [0, 1]);
+      expect(motions[1].start, motions[0].end);
+      expect(motions[1].hops, isFalse);
+    });
+
+    test('covers every move of whole games', () {
+      for (var i = 0; i < 30; i++) {
+        var s = newGame(4);
+        while (!s.isFinished) {
+          final next = s.hasRolled
+              ? GameEngine.moveToken(s, s.movableTokenIds.first)
+              : GameEngine.applyDiceRoll(s, GameEngine.rollDice());
+          for (final m in Motion.between(s, next)) {
+            expect(m.steps.length, inInclusiveRange(2, 7));
+          }
+          s = next;
+        }
+      }
+    });
+  });
+
   test('a cut sends the opponent home and grants another roll', () {
-    // Blue at 14 stands on the same square as Red at 27
-    var s = place(place(newGame(2), 0, 0, 25), 1, 0, 14);
+    // Two players sit opposite, so Yellow at 1 is on the same square as Red at 27
+    var s = place(place(newGame(2), 0, 0, 25), 1, 0, 1);
+    expect(s.players[1].seat, 2);
     s = GameEngine.applyDiceRoll(s, 2);
     expect(s.players[1].tokens[0].isAtHome, isTrue);
     expect(s.players[0].hasCut, isTrue);

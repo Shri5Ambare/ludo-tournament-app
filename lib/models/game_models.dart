@@ -141,6 +141,7 @@ enum TokenState { home, active, safe, finished }
 class Token extends Equatable {
   final int id;           // 0-3
   final int playerIndex;  // 0-3
+  final int seat;         // side of the board, see Player.seat
   final TokenState state;
   final int position;     // -1=home, see BoardPaths for the step layout, 58=finished
 
@@ -149,7 +150,8 @@ class Token extends Equatable {
     required this.playerIndex,
     this.state = TokenState.home,
     this.position = -1,
-  });
+    int? seat,
+  }) : seat = seat ?? playerIndex;
 
   bool get isAtHome => state == TokenState.home;
   bool get isFinished => state == TokenState.finished;
@@ -157,7 +159,7 @@ class Token extends Equatable {
 
   bool get isSafe {
     if (isAtHome || isFinished) return true;
-    return BoardPaths.isSafePosition(playerIndex, position);
+    return BoardPaths.isSafePosition(seat, position);
   }
 
   Token copyWith({
@@ -167,6 +169,7 @@ class Token extends Equatable {
     return Token(
       id: id,
       playerIndex: playerIndex,
+      seat: seat,
       state: state ?? this.state,
       position: position ?? this.position,
     );
@@ -174,17 +177,17 @@ class Token extends Equatable {
 
   /// Get the pixel grid coordinates of this token
   List<int> get boardCell {
-    if (isAtHome) return BoardPaths.homeYards[playerIndex]![id];
+    if (isAtHome) return BoardPaths.homeYards[seat]![id % 4];
     if (isFinished) return BoardPaths.centerCell;
     if (position < BoardPaths.homeLaneStart) {
-      return BoardPaths.getMainPathCell(playerIndex, position);
+      return BoardPaths.getMainPathCell(seat, position);
     } else {
-      return BoardPaths.getHomeColumnCell(playerIndex, position - BoardPaths.homeLaneStart);
+      return BoardPaths.getHomeColumnCell(seat, position - BoardPaths.homeLaneStart);
     }
   }
 
   @override
-  List<Object?> get props => [id, playerIndex, state, position];
+  List<Object?> get props => [id, playerIndex, seat, state, position];
 }
 
 // ─────────────────────────────────────────────
@@ -194,7 +197,8 @@ class Token extends Equatable {
 enum PlayerType { human, ai, remote }
 
 class Player extends Equatable {
-  final int index;         // 0-3
+  final int index;         // turn order
+  final int seat;          // side of the board and colour; two players sit opposite
   final String name;
   final PlayerType type;
   final String aiDifficulty;
@@ -218,10 +222,11 @@ class Player extends Equatable {
     this.hasCut = false,
     this.tokensToWin = AppConstants.tokensPerPlayer,
     this.consecutiveOnes = 0,
-  });
+    int? seat,
+  }) : seat = seat ?? index;
 
-  Color get color => BoardPaths.playerColors[index];
-  String get colorName => BoardPaths.playerColorNames[index];
+  Color get color => BoardPaths.playerColors[seat];
+  String get colorName => BoardPaths.playerColorNames[seat];
   bool get isAI => type == PlayerType.ai;
   bool get hasFinished => rank > 0;
 
@@ -247,6 +252,7 @@ class Player extends Equatable {
   }) {
     return Player(
       index: index,
+      seat: seat,
       name: name ?? this.name,
       type: type ?? this.type,
       aiDifficulty: aiDifficulty,
@@ -261,7 +267,7 @@ class Player extends Equatable {
   }
 
   @override
-  List<Object?> get props => [index, name, type, tokens, rank, score, hasCut, tokensToWin, consecutiveOnes];
+  List<Object?> get props => [index, seat, name, type, tokens, rank, score, hasCut, tokensToWin, consecutiveOnes];
 }
 
 // ─────────────────────────────────────────────
@@ -280,13 +286,13 @@ class GameState extends Equatable {
   final List<int> movableTokenIds; // token IDs that can be moved
   final int consecutiveSixes;
   final int lastDiceValue; // most recent roll, kept for display after the turn moves on
-  final int rollCount;     // total rolls so far, so the UI can animate repeated values
   final List<String> eventLog;
   final int? winnerId;
   final String gameMode;
   final int turnTimeSeconds;
   final int remainingTurnSeconds;
-  final bool isAIExecuting;
+  final bool isRolling; // the die is tumbling
+  final bool isMoving;  // pawns are travelling
   final CustomRules customRules;
   final bool isOnline;
   final String? roomId;
@@ -300,13 +306,13 @@ class GameState extends Equatable {
     this.movableTokenIds = const [],
     this.consecutiveSixes = 0,
     this.lastDiceValue = 0,
-    this.rollCount = 0,
     this.eventLog = const [],
     this.winnerId,
     this.gameMode = GameMode.classic,
     this.turnTimeSeconds = AppConstants.defaultTurnSeconds,
     this.remainingTurnSeconds = AppConstants.defaultTurnSeconds,
-    this.isAIExecuting = false,
+    this.isRolling = false,
+    this.isMoving = false,
     this.customRules = const CustomRules(),
     this.isOnline = false,
     this.roomId,
@@ -314,6 +320,7 @@ class GameState extends Equatable {
 
   Player get currentPlayer => players[currentPlayerIndex];
   bool get isFinished => phase == GamePhase.finished;
+  bool get isBusy => isRolling || isMoving;
 
   List<Player> get rankedPlayers {
     final finished = players.where((p) => p.hasFinished || p.rank > 0).toList()
@@ -331,11 +338,11 @@ class GameState extends Equatable {
     List<int>? movableTokenIds,
     int? consecutiveSixes,
     int? lastDiceValue,
-    int? rollCount,
     List<String>? eventLog,
     int? winnerId,
     int? remainingTurnSeconds,
-    bool? isAIExecuting,
+    bool? isRolling,
+    bool? isMoving,
     CustomRules? customRules,
     bool? isOnline,
     String? roomId,
@@ -349,13 +356,13 @@ class GameState extends Equatable {
       movableTokenIds: movableTokenIds ?? this.movableTokenIds,
       consecutiveSixes: consecutiveSixes ?? this.consecutiveSixes,
       lastDiceValue: lastDiceValue ?? this.lastDiceValue,
-      rollCount: rollCount ?? this.rollCount,
       eventLog: eventLog ?? this.eventLog,
       winnerId: winnerId ?? this.winnerId,
       gameMode: gameMode,
       turnTimeSeconds: turnTimeSeconds,
       remainingTurnSeconds: remainingTurnSeconds ?? this.remainingTurnSeconds,
-      isAIExecuting: isAIExecuting ?? this.isAIExecuting,
+      isRolling: isRolling ?? this.isRolling,
+      isMoving: isMoving ?? this.isMoving,
       customRules: customRules ?? this.customRules,
       isOnline: isOnline ?? this.isOnline,
       roomId: roomId ?? this.roomId,
@@ -365,7 +372,7 @@ class GameState extends Equatable {
   @override
   List<Object?> get props => [
         players, currentPlayerIndex, diceValue, hasRolled,
-        phase, movableTokenIds, consecutiveSixes, lastDiceValue, rollCount, winnerId,
-        customRules, isAIExecuting,
+        phase, movableTokenIds, consecutiveSixes, lastDiceValue, winnerId,
+        customRules, isRolling, isMoving,
       ];
 }

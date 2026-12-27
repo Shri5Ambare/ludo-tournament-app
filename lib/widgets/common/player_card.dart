@@ -1,6 +1,5 @@
 // lib/widgets/common/player_card.dart
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../core/constants/board_paths.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/game_models.dart';
@@ -69,7 +68,7 @@ class PlayerCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   player.name,
-                  style: GoogleFonts.fredoka(
+                  style: AppType.body(
                     fontSize: 13,
                     color: Colors.white,
                     fontWeight: isCurrentTurn
@@ -87,7 +86,7 @@ class PlayerCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text('AI',
-                      style: GoogleFonts.nunito(
+                      style: AppType.body(
                           fontSize: 9, color: AppColors.info)),
                 ),
             ],
@@ -135,7 +134,7 @@ class PlayerCard extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               '${remainingSeconds}s',
-              style: GoogleFonts.nunito(
+              style: AppType.body(
                 fontSize: 10,
                 color: remainingSeconds <= 5 ? AppColors.error : AppColors.textMuted,
               ),

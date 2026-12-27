@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_theme.dart';
+import '../../widgets/ui/controls.dart';
 import '../../services/supabase_service.dart';
 
 class OnlineAuthScreen extends ConsumerStatefulWidget {
@@ -106,17 +106,7 @@ class _OnlineAuthScreenState extends ConsumerState<OnlineAuthScreen>
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.lightBg,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        centerTitle: true,
-        title: Text('ONLINE PLAY',
-            style: GoogleFonts.fredoka(color: AppColors.textDark, fontSize: 22, fontWeight: FontWeight.bold)),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_rounded, color: AppColors.textDark),
-          onPressed: () => context.pop(),
-        ),
-      ),
+      appBar: const WovenAppBar(title: 'Play online'),
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
         physics: const BouncingScrollPhysics(),
@@ -136,11 +126,12 @@ class _OnlineAuthScreenState extends ConsumerState<OnlineAuthScreen>
                   .animate().scale(curve: Curves.elasticOut, duration: 800.ms),
             ),
             const SizedBox(height: 24),
-            Text('Connect & Play',
-                style: GoogleFonts.fredoka(fontSize: 32, color: AppColors.textDark, fontWeight: FontWeight.bold)),
+            Text('Play with friends online',
+                textAlign: TextAlign.center,
+                style: AppType.display(fontSize: 30, color: AppColors.textDark)),
             const SizedBox(height: 8),
-            Text('Join the global Ludo community',
-                style: GoogleFonts.nunito(fontSize: 15, color: AppColors.textDark.withValues(alpha: 0.4), fontWeight: FontWeight.bold)),
+            Text('Choose a name, then make a room to share.',
+                style: AppType.body(fontSize: 15, color: AppColors.inkSoft)),
             const SizedBox(height: 32),
 
             // Diagnostic Check
@@ -175,8 +166,8 @@ class _OnlineAuthScreenState extends ConsumerState<OnlineAuthScreen>
                       ),
                     const SizedBox(width: 10),
                     Text(
-                      _connResult == null ? 'CHECK CONNECTION' : _connResult!.message.toUpperCase(),
-                      style: GoogleFonts.fredoka(
+                      _connResult == null ? 'Check connection' : _connResult!.message,
+                      style: AppType.body(
                         fontSize: 12, 
                         fontWeight: FontWeight.bold, 
                         color: _connResult == null ? AppColors.primary : (_connResult!.success ? AppColors.success : AppColors.error),
@@ -194,7 +185,7 @@ class _OnlineAuthScreenState extends ConsumerState<OnlineAuthScreen>
                 child: Text(
                   _connResult!.details ?? 'Verify your API keys in SETUP.md',
                   textAlign: TextAlign.center,
-                  style: GoogleFonts.nunito(fontSize: 11, color: AppColors.error.withValues(alpha: 0.7), fontWeight: FontWeight.bold),
+                  style: AppType.body(fontSize: 11, color: AppColors.error.withValues(alpha: 0.7), fontWeight: FontWeight.bold),
                 ),
               ),
 
@@ -217,7 +208,7 @@ class _OnlineAuthScreenState extends ConsumerState<OnlineAuthScreen>
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(_error!,
-                          style: GoogleFonts.fredoka(
+                          style: AppType.body(
                               fontSize: 14, color: AppColors.error, fontWeight: FontWeight.bold)),
                     ),
                   ],
@@ -239,16 +230,16 @@ class _OnlineAuthScreenState extends ConsumerState<OnlineAuthScreen>
                 dividerColor: Colors.transparent,
                 indicator: BoxDecoration(
                   borderRadius: BorderRadius.circular(18),
-                  gradient: const LinearGradient(colors: [AppColors.primary, Color(0xFF7B85FF)]),
+                  gradient: const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark]),
                   boxShadow: [
                     BoxShadow(color: AppColors.primary.withValues(alpha: 0.3), blurRadius: 8, offset: const Offset(0, 4)),
                   ],
                 ),
                 indicatorSize: TabBarIndicatorSize.tab,
-                labelStyle: GoogleFonts.fredoka(fontSize: 13, fontWeight: FontWeight.bold),
+                labelStyle: AppType.body(fontSize: 13, fontWeight: FontWeight.bold),
                 labelColor: Colors.white,
                 unselectedLabelColor: AppColors.textDark.withValues(alpha: 0.4),
-                unselectedLabelStyle: GoogleFonts.fredoka(fontSize: 13, fontWeight: FontWeight.bold),
+                unselectedLabelStyle: AppType.body(fontSize: 13, fontWeight: FontWeight.bold),
                 tabs: const [
                   Tab(text: '👤 GUEST'),
                   Tab(text: '🔑 LOGIN'),
@@ -280,7 +271,7 @@ class _OnlineAuthScreenState extends ConsumerState<OnlineAuthScreen>
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text('Guest accounts are temporary and tied to this device.',
-                                style: GoogleFonts.nunito(fontSize: 12, color: AppColors.info, fontWeight: FontWeight.bold)),
+                                style: AppType.body(fontSize: 12, color: AppColors.info, fontWeight: FontWeight.bold)),
                           ),
                         ],
                       ),
@@ -331,10 +322,10 @@ class _OnlineAuthScreenState extends ConsumerState<OnlineAuthScreen>
         controller: ctrl,
         obscureText: obscure,
         keyboardType: keyboard,
-        style: GoogleFonts.fredoka(color: AppColors.textDark, fontSize: 16, fontWeight: FontWeight.w500),
+        style: AppType.body(color: AppColors.textDark, fontSize: 16, fontWeight: FontWeight.w500),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: GoogleFonts.fredoka(color: AppColors.textDark.withValues(alpha: 0.2), fontSize: 16, fontWeight: FontWeight.w500),
+          hintStyle: AppType.body(color: AppColors.textDark.withValues(alpha: 0.2), fontSize: 16, fontWeight: FontWeight.w500),
           prefixIcon: Icon(icon, color: AppColors.primary.withValues(alpha: 0.4), size: 22),
           filled: true,
           fillColor: Colors.transparent,
@@ -362,7 +353,7 @@ class _OnlineAuthScreenState extends ConsumerState<OnlineAuthScreen>
       height: 64,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(colors: [AppColors.primary, Color(0xFF7B85FF)]),
+        gradient: const LinearGradient(colors: [AppColors.primary, AppColors.primaryDark]),
         boxShadow: [
           BoxShadow(color: AppColors.primary.withValues(alpha: 0.3), blurRadius: 12, offset: const Offset(0, 6)),
         ],
@@ -381,7 +372,7 @@ class _OnlineAuthScreenState extends ConsumerState<OnlineAuthScreen>
                 height: 24,
                 child: CircularProgressIndicator(strokeWidth: 3, color: Colors.white))
             : Text(label,
-                style: GoogleFonts.fredoka(fontSize: 18, fontWeight: FontWeight.bold)),
+                style: AppType.body(fontSize: 18, fontWeight: FontWeight.bold)),
       ),
     ).animate().fadeIn(delay: 200.ms).slideY(begin: 0.1);
   }

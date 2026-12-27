@@ -4,7 +4,6 @@
 // Uses the Share plugin (share_plus) and renders a widget to image.
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../core/theme/app_theme.dart';
 
 /// Builds a shareable result card widget (for screenshot/share)
@@ -48,7 +47,7 @@ class ResultShareCard extends StatelessWidget {
               const Text('🎲', style: TextStyle(fontSize: 24)),
               const SizedBox(width: 8),
               Text('LUDO TOURNAMENT',
-                  style: GoogleFonts.fredoka(
+                  style: AppType.body(
                       fontSize: 14,
                       color: AppColors.accent,
                       letterSpacing: 2)),
@@ -56,13 +55,13 @@ class ResultShareCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(title,
-              style: GoogleFonts.fredoka(
+              style: AppType.body(
                   fontSize: 24, color: Colors.white, fontWeight: FontWeight.bold),
               textAlign: TextAlign.center),
           if (subtitle != null) ...[
             const SizedBox(height: 4),
             Text(subtitle!,
-                style: GoogleFonts.nunito(
+                style: AppType.body(
                     fontSize: 12, color: AppColors.textMuted)),
           ],
           const SizedBox(height: 20),
@@ -87,7 +86,7 @@ class ResultShareCard extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(e.name,
-                          style: GoogleFonts.fredoka(
+                          style: AppType.body(
                               fontSize: 16, color: Colors.white)),
                     ),
                     if (e.isWinner)
@@ -103,10 +102,10 @@ class ResultShareCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text('Play at ',
-                  style: GoogleFonts.nunito(
+                  style: AppType.body(
                       fontSize: 11, color: AppColors.textMuted)),
               Text('ssitnexus.com',
-                  style: GoogleFonts.nunito(
+                  style: AppType.body(
                       fontSize: 11,
                       color: AppColors.primary,
                       fontWeight: FontWeight.bold)),

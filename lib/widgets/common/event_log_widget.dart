@@ -1,6 +1,5 @@
 // lib/widgets/common/event_log_widget.dart
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_theme.dart';
 
 class EventLogWidget extends StatelessWidget {
@@ -27,7 +26,7 @@ class EventLogWidget extends StatelessWidget {
             padding: const EdgeInsets.only(bottom: 2),
             child: Text(
               e.value,
-              style: GoogleFonts.nunito(
+              style: AppType.body(
                 fontSize: 11,
                 color: Colors.white.withValues(alpha: opacity),
                 fontStyle:

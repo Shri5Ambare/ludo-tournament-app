@@ -3,484 +3,475 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/board_paths.dart';
-
+import '../../core/motion.dart';
+import '../../core/theme/app_theme.dart';
 import '../../core/theme/board_themes.dart';
+import '../../game_engine/game_engine.dart';
 import '../../models/game_models.dart';
 import '../../providers/game_provider.dart';
 import '../../providers/settings_provider.dart';
+import '../ui/pawn.dart';
+import '../ui/weave.dart';
 
-class LudoBoardWidget extends ConsumerWidget {
-  final GameState gameState;
-  const LudoBoardWidget({super.key, required this.gameState});
+/// How the 15x15 grid is laid out on screen, turned so that one seat is always
+/// at the bottom left.
+class BoardGeometry {
+  static const double hem = .55; // woven border, in squares
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(settingsProvider);
-    final themeData = BoardThemes.get(settings.boardTheme);
+  final double size;
+  final int turns; // quarter turns anticlockwise
+  BoardGeometry(this.size, {int bottomLeftSeat = 0})
+      : turns = (bottomLeftSeat + 1) % 4;
 
-    return AspectRatio(
-      aspectRatio: 1,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final cellSize = constraints.maxWidth / 15;
-          return Stack(
-            children: [
-              // Board background
-              CustomPaint(
-                size: Size(constraints.maxWidth, constraints.maxHeight),
-                painter: LudoBoardPainter(theme: themeData),
-              ),
-              // Tokens
-              ..._buildTokens(constraints, cellSize, ref),
-            ],
-          );
-        },
-      ),
-    );
-  }
+  double get unit => size / (15 + hem * 2);
 
-  List<Widget> _buildTokens(
-      BoxConstraints constraints, double cellSize, WidgetRef ref) {
-    final tokens = <Widget>[];
-
-    for (final player in gameState.players) {
-      for (final token in player.tokens) {
-        final cell = token.boardCell;
-        final row = cell[0];
-        final col = cell[1];
-
-        // Stack multiple tokens at same position with offset
-        final sameCell = _tokensAtCell(cell);
-        final offsetIdx = sameCell.indexWhere(
-            (t) => t.id == token.id && t.playerIndex == token.playerIndex);
-
-        final offsets = [
-          const Offset(0, 0), const Offset(6, 0),
-          const Offset(0, 6), const Offset(6, 6),
-        ];
-        final offset = offsets[offsetIdx.clamp(0, 3)];
-
-        final isMovable = gameState.movableTokenIds.contains(token.id) &&
-            player.index == gameState.currentPlayerIndex;
-
-        final left = col * cellSize + offset.dx;
-        final top = row * cellSize + offset.dy;
-        final tokenSize = cellSize * 0.75;
-
-        tokens.add(
-          Positioned(
-            left: left + (cellSize - tokenSize) / 2,
-            top: top + (cellSize - tokenSize) / 2,
-            child: GestureDetector(
-              onTap: isMovable
-                  ? () => ref.read(gameProvider.notifier).selectToken(token.id)
-                  : null,
-              child: _TokenWidget(
-                playerIndex: player.index,
-                tokenId: token.id,
-                size: tokenSize,
-                isMovable: isMovable,
-                isFinished: token.isFinished,
-                themeColors: BoardThemes.get(
-                  ref.watch(settingsProvider).boardTheme,
-                ).playerColors,
-              ),
-            ),
-          ),
-        );
-      }
+  /// Screen position of a point given in board squares (row, col).
+  Offset at(double row, double col) {
+    var r = row, c = col;
+    for (var i = 0; i < turns; i++) {
+      (r, c) = (15 - c, r);
     }
-    return tokens;
+    return Offset((c + hem) * unit, (r + hem) * unit);
   }
 
-  List<Token> _tokensAtCell(List<int> cell) {
-    final result = <Token>[];
-    for (final player in gameState.players) {
-      for (final token in player.tokens) {
-        final c = token.boardCell;
-        if (c[0] == cell[0] && c[1] == cell[1]) result.add(token);
-      }
-    }
-    return result;
+  Offset cell(List<int> cell) => at(cell[0] + .5, cell[1] + .5);
+
+  /// Middle of a pawn's resting spot in its yard, as (row, col).
+  static (double, double) yardSpot(int seat, int pawn) {
+    final c = BoardPaths.homeYards[seat]![pawn % 4];
+    final (x, y) = LudoBoardPainter._yards[seat];
+    double pull(double v, double middle) => middle + (v - middle) * .74;
+    return (pull(c[0] + .5, y + 3), pull(c[1] + .5, x + 3));
   }
+
+  /// Where a pawn stands at [position]; finished pawns gather in their corner
+  /// of the centre.
+  Offset pawn(Token token, int position) {
+    if (position >= BoardPaths.finishStep) {
+      const towardLane = [(0.0, -1.0), (-1.0, 0.0), (0.0, 1.0), (1.0, 0.0)];
+      final (dr, dc) = towardLane[token.seat];
+      final spread = (token.id % 4 - 1.5) * .42;
+      return at(7.5 + dr * .98 + dc.abs() * spread,
+          7.5 + dc * .98 + dr.abs() * spread);
+    }
+    if (position < 0) {
+      final (row, col) = yardSpot(token.seat, token.id);
+      return at(row, col);
+    }
+    return cell(token
+        .copyWith(state: TokenState.active, position: position)
+        .boardCell);
+  }
+
+  /// Which screen corner a seat is in: 0 top left, 1 top right, 2 bottom
+  /// right, 3 bottom left.
+  static int cornerOf(int seat, {int bottomLeftSeat = 0}) =>
+      (seat - (bottomLeftSeat + 1)) % 4;
 }
 
-// ─────────────────────────────────────────────
-// Token Widget  (animated)
-// ─────────────────────────────────────────────
-
-class _TokenWidget extends StatefulWidget {
-  final int playerIndex;
-  final int tokenId;
-  final double size;
-  final bool isMovable;
-  final bool isFinished;
-  final List<Color> themeColors;
-
-  const _TokenWidget({
-    required this.playerIndex,
-    required this.tokenId,
-    required this.size,
-    required this.isMovable,
-    required this.isFinished,
-    required this.themeColors,
+class LudoBoardWidget extends ConsumerStatefulWidget {
+  final GameState gameState;
+  final int bottomLeftSeat;
+  final bool interactive;
+  const LudoBoardWidget({
+    super.key,
+    required this.gameState,
+    this.bottomLeftSeat = 0,
+    this.interactive = true,
   });
 
   @override
-  State<_TokenWidget> createState() => _TokenWidgetState();
+  ConsumerState<LudoBoardWidget> createState() => _LudoBoardWidgetState();
 }
 
-class _TokenWidgetState extends State<_TokenWidget>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _ctrl;
-  late Animation<double> _scale;
-  late Animation<double> _rotate;
-  late Animation<double> _glow;
+class _LudoBoardWidgetState extends ConsumerState<LudoBoardWidget>
+    with TickerProviderStateMixin {
+  late final AnimationController _travel = AnimationController(vsync: this);
+  late final AnimationController _pulse = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 900));
+  List<PawnMotion> _motions = const [];
+
+  bool get _choosing =>
+      widget.interactive &&
+      widget.gameState.phase == GamePhase.moving &&
+      !widget.gameState.isBusy &&
+      !widget.gameState.currentPlayer.isAI;
 
   @override
-  void initState() {
-    super.initState();
-    _ctrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 1200));
-    _scale = TweenSequence([
-      TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.25), weight: 25),
-      TweenSequenceItem(tween: Tween(begin: 1.25, end: 0.9), weight: 25),
-      TweenSequenceItem(tween: Tween(begin: 0.9, end: 1.05), weight: 25),
-      TweenSequenceItem(tween: Tween(begin: 1.05, end: 1.0), weight: 25),
-    ]).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOut));
-
-    _rotate = Tween(begin: 0.0, end: 2 * 3.14159).animate(
-        CurvedAnimation(parent: _ctrl, curve: Curves.easeInOut));
-
-    _glow = TweenSequence([
-      TweenSequenceItem(tween: Tween(begin: 4.0, end: 14.0), weight: 50),
-      TweenSequenceItem(tween: Tween(begin: 14.0, end: 4.0), weight: 50),
-    ]).animate(_ctrl);
-  }
-
-  @override
-  void didUpdateWidget(_TokenWidget old) {
+  void didUpdateWidget(LudoBoardWidget old) {
     super.didUpdateWidget(old);
-    // Bounce when token becomes movable
-    if (!old.isMovable && widget.isMovable) {
-      _ctrl.forward(from: 0).then((_) => _ctrl.reverse());
+    final motions = Motion.between(old.gameState, widget.gameState);
+    if (motions.isNotEmpty && !MediaQuery.disableAnimationsOf(context)) {
+      _motions = motions;
+      _travel.duration = Motion.total(motions);
+      _travel.forward(from: 0);
     }
-    // Spin when just finished (reached home)
-    if (!old.isFinished && widget.isFinished) {
-      _ctrl.repeat(reverse: false);
-      Future.delayed(const Duration(milliseconds: 900), () {
-        if (mounted) _ctrl.stop();
-      });
+    if (_choosing && !_pulse.isAnimating) {
+      _pulse.repeat(reverse: true);
+    } else if (!_choosing && _pulse.isAnimating) {
+      _pulse.stop();
+      _pulse.value = 0;
     }
   }
 
   @override
   void dispose() {
-    _ctrl.dispose();
+    _travel.dispose();
+    _pulse.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final color = widget.themeColors.isNotEmpty &&
-            widget.playerIndex < widget.themeColors.length
-        ? widget.themeColors[widget.playerIndex]
-        : BoardPaths.playerColors[widget.playerIndex];
-
-    return AnimatedBuilder(
-      animation: _ctrl,
-      builder: (context, _) {
-        return Transform.scale(
-          scale: widget.isMovable ? _scale.value : 1.0,
-          child: Transform.rotate(
-            angle: widget.isFinished ? _rotate.value : 0.0,
-            child: Container(
-              width: widget.size,
-              height: widget.size,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    Colors.white.withValues(alpha: 0.8),
-                    color,
-                    color.withValues(alpha: 0.8),
-                  ],
-                  stops: const [0.0, 0.4, 1.0],
-                  center: const Alignment(-0.3,-0.3),
+    final theme = BoardThemes.get(
+        ref.watch(settingsProvider.select((s) => s.boardTheme)));
+    return AspectRatio(
+      aspectRatio: 1,
+      child: LayoutBuilder(builder: (context, box) {
+        final g = BoardGeometry(box.maxWidth, bottomLeftSeat: widget.bottomLeftSeat);
+        return Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned.fill(
+              child: RepaintBoundary(
+                child: CustomPaint(
+                  painter: LudoBoardPainter(
+                    theme: theme,
+                    turns: g.turns,
+                    showStars: widget.gameState.customRules.safeZonesEnabled,
+                  ),
                 ),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.15),
-                    offset: const Offset(0, 4),
-                    blurRadius: 6,
-                  ),
-                  if (widget.isMovable)
-                    BoxShadow(
-                      color: Colors.white.withValues(alpha: 0.8),
-                      blurRadius: _glow.value,
-                      spreadRadius: 2,
-                    ),
-                ],
-              ),
-              child: Stack(
-                children: [
-                   // Shining gloss
-                   Positioned(
-                     left: widget.size * 0.2, top: widget.size *0.15,
-                     child: Container(
-                       width: widget.size*0.35, height: widget.size*0.2,
-                       decoration: BoxDecoration(
-                         borderRadius: BorderRadius.circular(10),
-                         color: Colors.white.withValues(alpha: 0.4),
-                       ),
-                     ),
-                   ),
-                   Center(
-                    child: widget.isFinished
-                        ? Icon(Icons.star_rounded,
-                            color: Colors.white, size: widget.size * 0.5)
-                        : Text(
-                            '${widget.tokenId + 1}',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: widget.size * 0.4,
-                              fontWeight: FontWeight.bold,
-                              shadows: [
-                                Shadow(
-                                  color: Colors.black.withValues(alpha: 0.3),
-                                  offset: const Offset(0, 1),
-                                  blurRadius: 2,
-                                ),
-                              ],
-                            ),
-                          ),
-                  ),
-                ],
               ),
             ),
-          ),
+            Positioned.fill(
+              child: AnimatedBuilder(
+                animation: Listenable.merge([_travel, _pulse]),
+                builder: (_, __) => _buildPawns(g),
+              ),
+            ),
+          ],
         );
-      },
+      }),
+    );
+  }
+
+  Widget _buildPawns(BoardGeometry g) {
+    final s = widget.gameState;
+    final pawns = <({double depth, Widget child})>[];
+    final targets = <Widget>[];
+
+    // Pawns at rest share squares; travelling ones don't push others aside
+    final resting = <String, List<Token>>{};
+    for (final p in s.players) {
+      for (final t in p.tokens) {
+        if (_motionOf(t) == null && !t.isFinished && !t.isAtHome) {
+          resting.putIfAbsent(t.boardCell.join(','), () => []).add(t);
+        }
+      }
+    }
+
+    for (final p in s.players) {
+      for (final t in p.tokens) {
+        final canMove = _choosing &&
+            p.index == s.currentPlayerIndex &&
+            s.movableTokenIds.contains(t.id);
+        final motion = _motionOf(t);
+        var scale = t.isFinished && motion == null ? .62 : 1.0;
+        var lift = 0.0;
+        Offset at;
+        if (motion != null) {
+          (at, lift) = _travelling(g, t, motion);
+        } else {
+          at = g.pawn(t, t.isAtHome ? -1 : t.position);
+          final group = t.isFinished || t.isAtHome
+              ? const <Token>[]
+              : resting[t.boardCell.join(',')]!;
+          if (group.length > 1) {
+            final i = group.indexOf(t);
+            scale = group.length == 2 ? .82 : .7;
+            at += Offset((i % 2 - .5) * g.unit * .42,
+                group.length == 2 ? 0 : (i ~/ 2 - .5) * g.unit * .36);
+          }
+        }
+        if (canMove) {
+          lift += _pulse.value * .22;
+          final landing = t.isAtHome
+              ? 0
+              : BoardPaths.advance(t.position, s.diceValue,
+                  canEnterHomeLane: GameEngine.canEnterHomeLane(p, s.customRules));
+          if (landing != null) targets.add(_landingMark(g, g.pawn(t, landing), p.color));
+        }
+
+        final size = g.unit * 1.3 * scale;
+        Widget pawn = Pawn(color: p.color, size: size);
+        if (canMove) {
+          pawn = Semantics(
+            button: true,
+            label: 'Move ${p.colorName.toLowerCase()} pawn ${t.id % 4 + 1}',
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => ref.read(gameProvider.notifier).selectToken(t.id),
+              child: Padding(
+                  padding: EdgeInsets.all(g.unit * .25),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                            color: AppColors.marigold
+                                .withValues(alpha: .35 + .45 * _pulse.value),
+                            blurRadius: g.unit * .5,
+                            spreadRadius: g.unit * .05),
+                      ],
+                    ),
+                    child: pawn,
+                  )),
+            ),
+          );
+        }
+        final box = canMove ? size + g.unit * .5 : size;
+        pawns.add((
+          // Movable pawns go on top so they can always be tapped
+          depth: at.dy + (motion != null ? 2 * g.size : canMove ? g.size : 0),
+          child: Positioned(
+            key: ValueKey('${p.index}-${t.id}'),
+            left: at.dx - box / 2,
+            // Feet on the middle of the square
+            top: at.dy - box / 2 - size * .24 - lift * g.unit,
+            child: pawn,
+          ),
+        ));
+      }
+    }
+    pawns.sort((a, b) => a.depth.compareTo(b.depth));
+    return Stack(
+        clipBehavior: Clip.none,
+        children: [...targets, for (final p in pawns) p.child]);
+  }
+
+  Widget _landingMark(BoardGeometry g, Offset at, Color color) {
+    final d = g.unit * (.6 + .16 * _pulse.value);
+    return Positioned(
+      left: at.dx - d / 2,
+      top: at.dy - d / 2,
+      child: IgnorePointer(
+        child: Container(
+          width: d,
+          height: d,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: color.withValues(alpha: .25),
+            border: Border.all(color: AppColors.ink, width: 2),
+          ),
+        ),
+      ),
+    );
+  }
+
+  PawnMotion? _motionOf(Token t) {
+    if (!_travel.isAnimating) return null;
+    for (final m in _motions) {
+      if (m.playerIndex == t.playerIndex && m.tokenId == t.id) return m;
+    }
+    return null;
+  }
+
+  (Offset, double) _travelling(BoardGeometry g, Token t, PawnMotion m) {
+    final now = _travel.duration! * _travel.value - m.start;
+    final done = (now.inMicroseconds / m.length.inMicroseconds).clamp(0.0, 1.0);
+    if (!m.hops) {
+      final k = Curves.easeInOut.transform(done);
+      return (Offset.lerp(g.pawn(t, m.steps.first), g.pawn(t, m.steps.last), k)!,
+          sin(pi * k) * .8);
+    }
+    final legs = m.steps.length - 1;
+    final leg = min(legs - 1, (done * legs).floor());
+    final k = done * legs - leg;
+    return (
+      Offset.lerp(g.pawn(t, m.steps[leg]), g.pawn(t, m.steps[leg + 1]),
+          Curves.easeInOut.transform(k))!,
+      sin(pi * k) * .55
     );
   }
 }
 
-
-// ─────────────────────────────────────────────
-// Board Painter - draws the complete Ludo board
-// ─────────────────────────────────────────────
-
+/// The cloth itself. Drawn once per theme, in board squares.
 class LudoBoardPainter extends CustomPainter {
   final BoardThemeData theme;
-  const LudoBoardPainter({required this.theme});
+  final int turns;
+  final bool showStars;
+  const LudoBoardPainter({required this.theme, this.turns = 0, this.showStars = true});
 
-  List<Color> get _playerColors => theme.playerColors.isNotEmpty
-      ? theme.playerColors
-      : BoardPaths.playerColors;
+  static const _yards = [(0.0, 0.0), (9.0, 0.0), (9.0, 9.0), (0.0, 9.0)];
 
   @override
   void paint(Canvas canvas, Size size) {
-    final cellW = size.width / 15;
-    final cellH = size.height / 15;
+    const hem = BoardGeometry.hem;
+    final u = size.width / (15 + hem * 2);
+    final outer = RRect.fromRectAndRadius(
+        Offset.zero & size, Radius.circular(u * .5));
 
-    _drawBackground(canvas, size);
-    _drawHomeYards(canvas, cellW, cellH);
-    _drawMainPath(canvas, cellW, cellH);
-    _drawHomeColumns(canvas, cellW, cellH);
-    _drawCenter(canvas, cellW, cellH, size);
-    _drawGrid(canvas, size, cellW, cellH);
+    canvas.drawRRect(outer.shift(Offset(0, u * .28)),
+        Paint()..color = const Color(0x59000000));
+    canvas.save();
+    canvas.clipRRect(outer);
+    canvas.drawRect(Offset.zero & size, Paint()..color = theme.hem);
+    for (var side = 0; side < 4; side++) {
+      canvas.save();
+      canvas.translate(size.width / 2, size.width / 2);
+      canvas.rotate(side * pi / 2);
+      Weave.paint(
+          canvas,
+          Rect.fromLTWH(-size.width / 2 + u * hem, -size.width / 2 + u * .06,
+              size.width - u * hem * 2, u * (hem - .12)),
+          theme.threads);
+      canvas.restore();
+    }
+
+    // Everything inside the hem is drawn in squares
+    canvas.translate(size.width / 2, size.width / 2);
+    canvas.rotate(-turns * pi / 2);
+    canvas.scale(u);
+    canvas.translate(-7.5, -7.5);
+    canvas.drawRect(
+        const Rect.fromLTWH(0, 0, 15, 15), Paint()..color = theme.cloth);
+    _paintPath(canvas);
+    for (var seat = 0; seat < 4; seat++) {
+      _paintYard(canvas, seat);
+    }
+    _paintCentre(canvas);
+    canvas.restore();
   }
 
-  void _drawBackground(Canvas canvas, Size size) {
-    final paint = Paint()..color = theme.background;
-    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, size.height), paint);
-  }
+  void _paintYard(Canvas canvas, int seat) {
+    final color = BoardPaths.playerColors[seat];
+    final (x, y) = _yards[seat];
+    final yard = Rect.fromLTWH(x, y, 6, 6);
+    canvas.drawRect(yard, Paint()..color = color);
+    Weave.paint(
+        canvas,
+        yard.deflate(.14),
+        [
+          AppColors.darken(color, .16),
+          AppColors.lighten(color, .16),
+          AppColors.lighten(color, .42),
+        ],
+        rows: 12,
+        // 49 threads puts a whole motif in the middle, so all sides match
+        unit: 5.72 / 49);
 
-  void _drawHomeYards(Canvas canvas, double cw, double ch) {
-    final colors = _playerColors;
-
-    final rects = [
-      Rect.fromLTWH(0, 0, cw * 6, ch * 6),
-      Rect.fromLTWH(cw * 9, 0, cw * 6, ch * 6),
-      Rect.fromLTWH(cw * 9, ch * 9, cw * 6, ch * 6),
-      Rect.fromLTWH(0, ch * 9, cw * 6, ch * 6),
-    ];
-
-    for (int i = 0; i < 4; i++) {
-      final rRect = RRect.fromRectAndRadius(rects[i], Radius.circular(cw * 1.5));
-      // Outer colored square
-      canvas.drawRRect(rRect, Paint()..color = colors[i].withValues(alpha: 0.15));
-      canvas.drawRRect(
-        rRect,
-        Paint()
-          ..color = colors[i].withValues(alpha: 0.3)
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2.0,
-      );
-
-      // Inner white rounded rect
-      final innerRect = rects[i].deflate(cw * 1.0);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(innerRect, Radius.circular(cw * 1.0)),
-        Paint()..color = theme.centerBg, // Usually near-white
-      );
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(innerRect, Radius.circular(cw * 0.6)),
-        Paint()
-          ..color = theme.gridLine
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.0,
-      );
-
-      // Token circles
-      final yards = BoardPaths.homeYards[i]!;
-      for (final pos in yards) {
-        final cx = pos[1] * cw + cw / 2;
-        final cy = pos[0] * ch + ch / 2;
-        final r = cw * 0.45;
-        
-        canvas.drawCircle(Offset(cx, cy), r, Paint()..color = colors[i]);
-        canvas.drawCircle(
-          Offset(cx, cy),
-          r,
+    final panel = RRect.fromRectAndRadius(yard.deflate(.95), const Radius.circular(.7));
+    canvas.drawRRect(panel.inflate(.12), Paint()..color = AppColors.darken(color, .3));
+    canvas.drawRRect(panel, Paint()..color = theme.cloth);
+    for (var pawn = 0; pawn < 4; pawn++) {
+      final (row, col) = BoardGeometry.yardSpot(seat, pawn);
+      final o = Offset(col, row);
+      canvas.drawCircle(o, .62, Paint()..color = color.withValues(alpha: .22));
+      canvas.drawCircle(
+          o,
+          .62,
           Paint()
-            ..color = theme.gridLine
+            ..color = color
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 1.0,
-        );
-      }
+            ..strokeWidth = .09);
     }
   }
 
-  void _drawMainPath(Canvas canvas, double cw, double ch) {
-    final cellPaint = Paint()..color = theme.cellColor;
-    final safePaint = Paint()..color = theme.safeCellColor;
-    final borderPaint = Paint()
-      ..color = theme.gridLine
+  void _paintPath(Canvas canvas) {
+    final seam = Paint()
+      ..color = theme.line
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.0;
+      ..strokeWidth = .045;
+    Rect cell(List<int> c) => Rect.fromLTWH(c[1].toDouble(), c[0].toDouble(), 1, 1);
 
-    for (int i = 0; i < BoardPaths.mainPath.length; i++) {
-      final cell = BoardPaths.mainPath[i];
-      final rect = Rect.fromLTWH(
-        cell[1] * cw + 1.5, cell[0] * ch + 1.5, cw - 3, ch - 3,
-      );
-      final rRect = RRect.fromRectAndRadius(rect, const Radius.circular(6));
-      final isSafe = BoardPaths.safePositions.contains(i);
-      
-      canvas.drawRRect(rRect, Paint()..color = isSafe ? safePaint.color : cellPaint.color);
-      canvas.drawRRect(rRect, borderPaint);
-
-      // Only draw stars strictly on [8, 21, 34, 47]
-      if ([8, 21, 34, 47].contains(i)) {
-         if (theme.glowEffect) {
-           _drawStar(canvas, rect.center, cw * 0.45,
-               BoardPaths.playerColors[i~/13].withValues(alpha: 0.5), glow: true);
-         }
-        _drawStar(canvas, rect.center, cw * 0.35,
-            BoardPaths.playerColors[i~/13]);
+    for (final c in BoardPaths.mainPath) {
+      canvas.drawRect(cell(c), seam);
+    }
+    for (var seat = 0; seat < 4; seat++) {
+      final fill = Paint()..color = BoardPaths.playerColors[seat];
+      final start = BoardPaths.mainPath[BoardPaths.playerStartIndex[seat]];
+      canvas.drawRect(cell(start), fill);
+      _paintArrow(canvas, cell(start).center, seat);
+      for (final c in BoardPaths.homeColumns[seat]!.take(5)) {
+        canvas.drawRect(cell(c), fill);
+        canvas.drawRect(cell(c), seam);
       }
     }
-
-    // Player start positions drawn fully solid matching the base color
-    for (int p = 0; p < 4; p++) {
-      final startIdx = BoardPaths.playerStartIndex[p];
-      final cell = BoardPaths.mainPath[startIdx];
-      final rect = Rect.fromLTWH(
-        cell[1] * cw + 0.5, cell[0] * ch + 0.5, cw - 1, ch - 1,
-      );
-      canvas.drawRect(rect, Paint()..color = _playerColors[p]);
-      canvas.drawRect(rect, borderPaint);
-    }
-  }
-
-  void _drawHomeColumns(Canvas canvas, double cw, double ch) {
-    final colors = _playerColors;
-    final borderPaint = Paint()
-      ..color = Colors.black.withValues(alpha: 0.25)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
-
-    for (int p = 0; p < 4; p++) {
-      final cells = BoardPaths.homeColumns[p]!;
-      for (int i = 0; i < cells.length; i++) {
-        final cell = cells[i];
-        final rect = Rect.fromLTWH(
-          cell[1] * cw + 1.5, cell[0] * ch + 1.5, cw - 3, ch - 3,
-        );
-        final rRect = RRect.fromRectAndRadius(rect, const Radius.circular(6));
-        canvas.drawRRect(rRect, Paint()..color = colors[p].withValues(alpha: 0.1));
-        canvas.drawRRect(rRect, borderPaint);
+    if (showStars) {
+      for (final i in BoardPaths.safePositions) {
+        if (BoardPaths.playerStartIndex.contains(i)) continue;
+        _paintStar(canvas, cell(BoardPaths.mainPath[i]).center);
       }
     }
   }
 
-  void _drawCenter(Canvas canvas, double cw, double ch, Size size) {
-    final cx = size.width / 2;
-    final cy = size.height / 2;
-    final halfW = cw * 1.5;
-    final halfH = ch * 1.5;
-    final colors = _playerColors;
-
-    final triangles = [
-      [Offset(cx - halfW, cy - halfH), Offset(cx + halfW, cy - halfH), Offset(cx, cy)],
-      [Offset(cx + halfW, cy - halfH), Offset(cx + halfW, cy + halfH), Offset(cx, cy)],
-      [Offset(cx + halfW, cy + halfH), Offset(cx - halfW, cy + halfH), Offset(cx, cy)],
-      [Offset(cx - halfW, cy + halfH), Offset(cx - halfW, cy - halfH), Offset(cx, cy)],
-    ];
-
-    final triangleIndices = [3, 0, 1, 2];
-
-    for (int i = 0; i < 4; i++) {
-      final tOffsets = triangles[triangleIndices[i]];
-      final path = Path()
-        ..moveTo(tOffsets[0].dx, tOffsets[0].dy)
-        ..lineTo(tOffsets[1].dx, tOffsets[1].dy)
-        ..lineTo(tOffsets[2].dx, tOffsets[2].dy)
-        ..close();
-      
-      canvas.drawPath(path, Paint()..color = colors[i]);
-      canvas.drawPath(
-        path,
+  /// Points along the track, showing which way pawns leave the yard.
+  void _paintArrow(Canvas canvas, Offset at, int seat) {
+    canvas.save();
+    canvas.translate(at.dx, at.dy);
+    canvas.rotate(seat * pi / 2);
+    canvas.drawPath(
+        Path()
+          ..moveTo(-.18, -.26)
+          ..lineTo(.2, 0)
+          ..lineTo(-.18, .26),
         Paint()
-          ..color = theme.gridLine
+          ..color = Colors.white
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.0,
-      );
-    }
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round
+          ..strokeWidth = .14);
+    canvas.restore();
   }
 
-  void _drawGrid(Canvas canvas, Size size, double cw, double ch) {
-    final paint = Paint()
-      ..color = theme.gridLine
-      ..strokeWidth = 0.5;
-    for (double x = 0; x <= size.width; x += cw) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
-    }
-    for (double y = 0; y <= size.height; y += ch) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
-    }
-  }
-
-  void _drawStar(Canvas canvas, Offset center, double radius, Color color, {bool glow = false}) {
-    final paint = Paint()..color = color;
-    if (glow) {
-       paint.maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
-    }
+  void _paintStar(Canvas canvas, Offset at) {
     final path = Path();
-    for (int i = 0; i < 5; i++) {
-      final angle = (i * 4 * pi) / 5 - pi / 2;
-      final x = center.dx + radius * cos(angle);
-      final y = center.dy + radius * sin(angle);
-      if (i == 0) {
-        path.moveTo(x, y);
-      } else {
-        path.lineTo(x, y);
-      }
+    for (var i = 0; i < 10; i++) {
+      final r = i.isEven ? .38 : .17;
+      final a = i * pi / 5 - pi / 2;
+      final p = Offset(cos(a) * r, sin(a) * r);
+      i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
     }
-    path.close();
-    canvas.drawPath(path, paint);
+    // Keep the star upright however the board is turned
+    canvas.save();
+    canvas.translate(at.dx, at.dy);
+    canvas.rotate(turns * pi / 2);
+    canvas.drawPath(path..close(), Paint()..color = theme.mark);
+    canvas.restore();
+  }
+
+  void _paintCentre(Canvas canvas) {
+    const c = Offset(7.5, 7.5);
+    const corners = [Offset(6, 9), Offset(6, 6), Offset(9, 6), Offset(9, 9)];
+    for (var seat = 0; seat < 4; seat++) {
+      final a = corners[seat], b = corners[(seat + 1) % 4];
+      final path = Path()
+        ..moveTo(a.dx, a.dy)
+        ..lineTo(b.dx, b.dy)
+        ..lineTo(c.dx, c.dy)
+        ..close();
+      canvas.drawPath(path, Paint()..color = BoardPaths.playerColors[seat]);
+      canvas.drawPath(
+          path,
+          Paint()
+            ..color = theme.cloth
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = .06);
+    }
   }
 
   @override
-  bool shouldRepaint(covariant LudoBoardPainter old) => old.theme.id != theme.id;
+  bool shouldRepaint(LudoBoardPainter old) =>
+      old.theme.id != theme.id || old.turns != turns || old.showStars != showStars;
+}
+
+/// The board on its own, for previews and artwork.
+class BoardPreview extends StatelessWidget {
+  final BoardThemeData theme;
+  const BoardPreview({super.key, required this.theme});
+  @override
+  Widget build(BuildContext context) => AspectRatio(
+      aspectRatio: 1,
+      child: RepaintBoundary(
+          child: CustomPaint(painter: LudoBoardPainter(theme: theme, turns: 1))));
 }

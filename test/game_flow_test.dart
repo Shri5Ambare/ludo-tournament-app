@@ -5,13 +5,9 @@ import 'package:go_router/go_router.dart';
 import 'package:ludo_tournament_app/models/game_models.dart';
 import 'package:ludo_tournament_app/providers/game_provider.dart';
 import 'package:ludo_tournament_app/screens/game/game_screen.dart';
-import 'package:ludo_tournament_app/screens/game/result_screen.dart';
 import 'package:ludo_tournament_app/services/audio_service.dart';
 
 class FakeAudio implements AudioService {
-  int stops = 0;
-  @override
-  Future<void> stopBgMusic() async => stops++;
   @override
   dynamic noSuchMethod(Invocation invocation) => Future<void>.value();
 }
@@ -24,7 +20,6 @@ const twoHumans = {
 };
 
 void main() {
-  late FakeAudio audio;
   late ProviderContainer container;
   late GoRouter router;
 
@@ -32,9 +27,8 @@ void main() {
     tester.view.physicalSize = const Size(1236, 2745);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    audio = FakeAudio();
     container = ProviderContainer(
-        overrides: [audioServiceProvider.overrideWithValue(audio)]);
+        overrides: [audioServiceProvider.overrideWithValue(FakeAudio())]);
     addTearDown(container.dispose);
     router = GoRouter(initialLocation: '/home', routes: [
       GoRoute(path: '/home', builder: (_, __) => const Text('HOME SCREEN')),
@@ -69,21 +63,20 @@ void main() {
     ]);
   }
 
-  testWidgets('back button asks first, and leaving stops the game and music',
+  testWidgets('back button asks first, and leaving stops the game',
       (tester) async {
     await pumpApp(tester);
     await openGame(tester);
-    expect(find.text('30'), findsOneWidget, reason: 'turn timer is visible');
+    expect(find.text('Asha, tap the die'), findsOneWidget);
 
     await tester.binding.handlePopRoute();
     await settle(tester);
-    expect(find.text('Exit Game?'), findsOneWidget);
+    expect(find.text('Leave this game?'), findsOneWidget);
 
-    await tester.tap(find.text('Exit'));
+    await tester.tap(find.text('Leave'));
     await settle(tester);
     expect(find.text('HOME SCREEN'), findsOneWidget);
     expect(container.read(gameProvider), isNull);
-    expect(audio.stops, greaterThan(0));
     expect(tester.takeException(), isNull);
   });
 
@@ -100,32 +93,47 @@ void main() {
     await openGame(tester);
     await settle(tester);
     expect(find.text('RESULT SCREEN'), findsNothing);
-    expect(find.text('TAP TO ROLL'), findsOneWidget);
+    expect(find.text('Asha, tap the die'), findsOneWidget);
 
     container.read(gameProvider.notifier).resetGame();
     router.go('/home');
     await settle(tester);
   });
 
-  testWidgets('result screen crowns the player ranked first', (tester) async {
-    tester.view.physicalSize = const Size(1236, 2745);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(const MaterialApp(
-      home: ResultScreen(results: {
-        'players': [
-          {'name': 'Loser', 'rank': 0, 'color': 1},
-          {'name': 'Winner', 'rank': 1, 'color': 0},
-        ],
-        'isTournamentGame': true,
-        'tournamentGroupIndex': 0,
-      }),
-    ));
-    await tester.pump(const Duration(seconds: 2));
-    expect(find.text('WINNER'), findsOneWidget);
-    expect(find.text('LOSER'), findsNothing);
-    expect(find.text('GROUP A RESULT'), findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 6));
+  testWidgets('tapping the plate rolls once, and the turn waits for the die',
+      (tester) async {
+    await pumpApp(tester);
+    await openGame(tester);
+    final plate = find.bySemanticsLabel(RegExp('Roll the die, Asha'));
+    await tester.tap(plate);
+    await tester.tap(plate, warnIfMissed: false);
+    await tester.pump(const Duration(milliseconds: 100));
+    var s = container.read(gameProvider)!;
+    expect(s.isRolling, isTrue);
+    expect(s.lastDiceValue, inInclusiveRange(1, 6));
+    expect(s.eventLog, isEmpty, reason: 'nothing happens until the die lands');
+
+    await settle(tester);
+    s = container.read(gameProvider)!;
+    expect(s.isBusy, isFalse);
+    expect(s.eventLog.where((e) => e.contains('rolled a')), hasLength(1));
+    container.read(gameProvider.notifier).resetGame();
+    router.go('/home');
+    await settle(tester);
+  });
+
+  testWidgets('bots play a whole quick game on the board', (tester) async {
+    await pumpApp(tester);
+    router.push('/game', extra: {
+      'gameMode': 'quick',
+      'playerConfigs': [
+        for (var i = 0; i < 4; i++) {'name': 'Bot $i', 'type': PlayerType.ai}
+      ],
+    });
+    for (var i = 0; i < 20000 && find.text('RESULT SCREEN').evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+    expect(find.text('RESULT SCREEN'), findsOneWidget);
+    expect(container.read(gameProvider)!.players.map((p) => p.rank).toSet(), {1, 2, 3, 4});
   });
 }

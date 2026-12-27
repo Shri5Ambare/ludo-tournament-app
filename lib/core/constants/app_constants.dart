@@ -21,16 +21,6 @@ class AppConstants {
   static const int quickTurnSeconds = 15;
   static const int slowTurnSeconds = 45;
 
-  // AI
-  static const int aiThinkDelayMs = 800;
-  static const int aiMoveDelayMs = 500;
-
-  // Animation Durations
-  static const int diceRollDurationMs = 600;
-  static const int tokenMoveDurationMs = 200;
-  static const int tokenCutDurationMs = 400;
-  static const int celebrationDurationMs = 3000;
-
   // Player Colors
   static const List<String> playerColorNames = [
     'Red',
@@ -47,16 +37,6 @@ class AppConstants {
 
   // Home column entry positions
   static const List<int> homeColumnEntries = [50, 11, 24, 37];
-
-  // Asset paths
-  static const String diceSound      = 'dice_roll.mp3';
-  static const String tokenMoveSound = 'token_move.mp3';
-  static const String tokenCutSound  = 'token_cut.mp3';
-  static const String tokenHomeSound = 'token_home.mp3';
-  static const String winSound       = 'game_win.mp3';
-  static const String loseSound      = 'game_lose.mp3';
-  static const String buttonTapSound = 'button_tap.mp3';
-  static const String bgMusicPath    = 'bg_music.mp3';
 
   // Hive Box Names
   static const String profilesBox = 'profiles';

@@ -15,7 +15,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/game_models.dart';
 import '../../providers/spectator_provider.dart';
@@ -86,10 +85,10 @@ class _SpectatorScreenState extends ConsumerState<SpectatorScreen> {
           const CircularProgressIndicator(),
           const SizedBox(height: 20),
           Text('Joining as spectator...',
-              style: GoogleFonts.fredoka(color: Colors.white70, fontSize: 18)),
+              style: AppType.body(color: Colors.white70, fontSize: 18)),
           const SizedBox(height: 8),
           Text('Room ${widget.roomCode}',
-              style: GoogleFonts.nunito(
+              style: AppType.body(
                   color: AppColors.textMuted, fontSize: 14, letterSpacing: 2)),
         ],
       ),
@@ -104,7 +103,7 @@ class _SpectatorScreenState extends ConsumerState<SpectatorScreen> {
           const Text('❌', style: TextStyle(fontSize: 48)),
           const SizedBox(height: 12),
           Text(msg ?? 'Could not join spectator view',
-              style: GoogleFonts.fredoka(color: Colors.white70, fontSize: 18)),
+              style: AppType.body(color: Colors.white70, fontSize: 18)),
           const SizedBox(height: 20),
           ElevatedButton(
             onPressed: () => context.pop(),
@@ -156,7 +155,7 @@ class _SpectatorScreenState extends ConsumerState<SpectatorScreen> {
                               ),
                               child: Text(
                                 '👀 SPECTATING',
-                                style: GoogleFonts.fredoka(
+                                style: AppType.body(
                                     fontSize: 11,
                                     color: Colors.white38,
                                     letterSpacing: 1),
@@ -222,7 +221,7 @@ class _SpectatorScreenState extends ConsumerState<SpectatorScreen> {
             ),
             child: Text(
               '📡 ${state.roomCode}',
-              style: GoogleFonts.fredoka(fontSize: 13, color: Colors.white70),
+              style: AppType.body(fontSize: 13, color: Colors.white70),
             ),
           ),
           const SizedBox(width: 8),
@@ -247,14 +246,14 @@ class _SpectatorScreenState extends ConsumerState<SpectatorScreen> {
                     Flexible(
                       child: Text(
                         currentPlayer.name,
-                        style: GoogleFonts.fredoka(
+                        style: AppType.body(
                             fontSize: 12, color: Colors.white70),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     const SizedBox(width: 4),
                     Text('🎲',
-                        style: GoogleFonts.fredoka(
+                        style: AppType.body(
                             fontSize: 12, color: Colors.white38)),
                   ],
                 ),
@@ -316,7 +315,7 @@ class _SpectatorScreenState extends ConsumerState<SpectatorScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(player.name,
-                        style: GoogleFonts.fredoka(
+                        style: AppType.body(
                             fontSize: 11, color: Colors.white70)),
                     Row(
                       children: List.generate(4, (t) {
@@ -338,7 +337,7 @@ class _SpectatorScreenState extends ConsumerState<SpectatorScreen> {
                     ),
                     Text(
                       '$finished/4 home',
-                      style: GoogleFonts.nunito(
+                      style: AppType.body(
                           fontSize: 9, color: Colors.white38),
                     ),
                   ],
@@ -364,12 +363,12 @@ class _SpectatorScreenState extends ConsumerState<SpectatorScreen> {
         children: [
           const SizedBox(width: 12),
           Text('👀',
-              style: GoogleFonts.nunito(
+              style: AppType.body(
                   fontSize: 12, color: Colors.white38)),
           const SizedBox(width: 6),
           Text(
             '${state.spectatorCount} watching',
-            style: GoogleFonts.nunito(fontSize: 11, color: Colors.white38),
+            style: AppType.body(fontSize: 11, color: Colors.white38),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -428,7 +427,7 @@ class _SpectatorCountBadge extends StatelessWidget {
           const SizedBox(width: 4),
           Text(
             '$count',
-            style: GoogleFonts.fredoka(fontSize: 13, color: Colors.white54),
+            style: AppType.body(fontSize: 13, color: Colors.white54),
           ),
         ],
       ),
@@ -653,7 +652,7 @@ class _SpectatorChatPanelState extends ConsumerState<_SpectatorChatPanel> {
                 ),
                 const Spacer(),
                 Text('👀 Spectator Chat',
-                    style: GoogleFonts.fredoka(
+                    style: AppType.body(
                         fontSize: 13, color: Colors.white54)),
                 const Spacer(),
                 GestureDetector(
@@ -670,7 +669,7 @@ class _SpectatorChatPanelState extends ConsumerState<_SpectatorChatPanel> {
             child: messages.isEmpty
                 ? Center(
                     child: Text('No spectator messages yet',
-                        style: GoogleFonts.nunito(
+                        style: AppType.body(
                             fontSize: 12, color: AppColors.textMuted)),
                   )
                 : ListView.builder(
@@ -754,7 +753,7 @@ class _SpectatorChatPanelState extends ConsumerState<_SpectatorChatPanel> {
                     ),
                     child: TextField(
                       controller: _textController,
-                      style: GoogleFonts.nunito(
+                      style: AppType.body(
                           color: Colors.white, fontSize: 13),
                       maxLength: 120,
                       maxLines: 1,
@@ -762,7 +761,7 @@ class _SpectatorChatPanelState extends ConsumerState<_SpectatorChatPanel> {
                       onSubmitted: (_) => _sendText(),
                       decoration: InputDecoration(
                         hintText: 'Spectator chat...',
-                        hintStyle: GoogleFonts.nunito(
+                        hintStyle: AppType.body(
                             color: Colors.white38, fontSize: 13),
                         border: InputBorder.none,
                         counterText: '',
@@ -822,7 +821,7 @@ class _SpectatorBubble extends StatelessWidget {
               borderRadius: BorderRadius.circular(8),
             ),
             child: Text(msg.content,
-                style: GoogleFonts.nunito(
+                style: AppType.body(
                     fontSize: 10, color: Colors.white38)),
           ),
         ),
@@ -854,7 +853,7 @@ class _SpectatorBubble extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(left: 4, bottom: 2),
                       child: Text(msg.username,
-                          style: GoogleFonts.nunito(
+                          style: AppType.body(
                               fontSize: 9,
                               color: Colors.white54,
                               fontWeight: FontWeight.bold)),
@@ -880,7 +879,7 @@ class _SpectatorBubble extends StatelessWidget {
                           : Border.all(color: Colors.white12),
                     ),
                     child: Text(msg.content,
-                        style: GoogleFonts.nunito(
+                        style: AppType.body(
                             fontSize: 12, color: Colors.white)),
                   ),
                 ],

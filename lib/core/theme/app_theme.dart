@@ -1,211 +1,143 @@
 // lib/core/theme/app_theme.dart
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import '../constants/app_constants.dart';
 
-final themeModeProvider = StateNotifierProvider<ThemeModeNotifier, ThemeMode>(
-  (ref) => ThemeModeNotifier(),
-);
+/// The game is a cloth board on a teal table. Table colours are used where
+/// people play (home, game, results); cotton where they read or fill things in.
+class AppColors {
+  static const Color table = Color(0xFF0C4A50);
+  static const Color tableDeep = Color(0xFF07343A);
+  static const Color tableRaised = Color(0xFF17646C);
+  static const Color cotton = Color(0xFFF2F5F0);
+  static const Color cottonEdge = Color(0xFFD3DDD8);
+  static const Color ink = Color(0xFF11292D);
+  static const Color inkSoft = Color(0xFF4C6467);
+  static const Color marigold = Color(0xFFFFA42B);
+  static const Color marigoldDeep = Color(0xFFC96F00);
 
-class ThemeModeNotifier extends StateNotifier<ThemeMode> {
-  ThemeModeNotifier() : super(ThemeMode.dark) {
-    _loadTheme();
-  }
+  // Pawn colours
+  static const Color redPlayer = Color(0xFFD8283F);
+  static const Color bluePlayer = Color(0xFF2768CE);
+  static const Color yellowPlayer = Color(0xFFF5C518);
+  static const Color greenPlayer = Color(0xFF2B9A4B);
 
-  Future<void> _loadTheme() async {
-    final prefs = await SharedPreferences.getInstance();
-    final isDark = prefs.getBool(AppConstants.themeModeKey) ?? true;
-    state = isDark ? ThemeMode.dark : ThemeMode.light;
-  }
+  // Role names used across the app
+  static const Color primary = Color(0xFF12707A);
+  static const Color primaryLight = Color(0xFF5FA9B0);
+  static const Color primaryDark = table;
+  static const Color accent = marigold;
+  static const Color accentLight = Color(0xFFFFC877);
+  static const Color darkBg = table;
+  static const Color darkSurface = tableDeep;
+  static const Color darkCard = tableRaised;
+  static const Color darkBorder = Color(0xFF2C7981);
+  static const Color lightBg = cotton;
+  static const Color lightSurface = Color(0xFFFFFFFF);
+  static const Color lightCard = Color(0xFFE3ECE7);
+  static const Color lightBorder = cottonEdge;
+  static const Color textLight = cotton;
+  static const Color textDark = ink;
+  static const Color textMuted = inkSoft;
+  static const Color success = Color(0xFF1F8A43);
+  static const Color warning = marigold;
+  static const Color error = Color(0xFFC21F38);
+  static const Color info = Color(0xFF2768CE);
 
-  Future<void> toggle() async {
-    state = state == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(AppConstants.themeModeKey, state == ThemeMode.dark);
-  }
+  static Color lighten(Color c, double t) => Color.lerp(c, Colors.white, t)!;
+  static Color darken(Color c, double t) => Color.lerp(c, Colors.black, t)!;
 }
 
-class AppColors {
-  // Primary palette (Playful)
-  static const Color primary = Color(0xFF8E97FD);
-  static const Color primaryLight = Color(0xFFADB5FF);
-  static const Color primaryDark = Color(0xFF6C76E1);
+/// Yatra One carries titles and names of things; Mukta does everything else.
+/// Both cover Devanagari and ship with the app, so text looks right offline.
+class AppType {
+  static TextStyle display({double fontSize = 28, Color? color, double? height}) =>
+      TextStyle(
+        fontFamily: 'YatraOne',
+        fontSize: fontSize,
+        color: color,
+        height: height ?? 1.15,
+      );
 
-  static const Color accent = Color(0xFFFFD93D);
-  static const Color accentLight = Color(0xFFFFE57F);
-
-  // Player colors (Pastel)
-  static const Color redPlayer = Color(0xFFFF6B6B);
-  static const Color greenPlayer = Color(0xFF6BCB77);
-  static const Color yellowPlayer = Color(0xFFFDCB6E);
-  static const Color bluePlayer = Color(0xFF4D96FF);
-
-  // Soft Dark theme
-  static const Color darkBg = Color(0xFF1E1E2E);
-  static const Color darkSurface = Color(0xFF2E2E3E);
-  static const Color darkCard = Color(0xFF3E3E4E);
-  static const Color darkBorder = Color(0xFF4E4E6E);
-
-  // Playful Light theme
-  static const Color lightBg = Color(0xFFF9F9FB);
-  static const Color lightSurface = Color(0xFFFFFFFF);
-  static const Color lightCard = Color(0xFFF0F1FF);
-  static const Color lightBorder = Color(0xFFE0E2FF);
-
-  // Text
-  static const Color textLight = Color(0xFFF0F1FF);
-  static const Color textDark = Color(0xFF2D3436);
-  static const Color textMuted = Color(0xFF636E72);
-
-  // Status
-  static const Color success = Color(0xFF00B894);
-  static const Color warning = Color(0xFFFDCB6E);
-  static const Color error = Color(0xFFFF7675);
-  static const Color info = Color(0xFF0984E3);
+  static TextStyle body({
+    double fontSize = 16,
+    Color? color,
+    FontWeight? fontWeight,
+    double? letterSpacing, // accepted for older call sites; Mukta isn't tracked
+    double? height,
+    List<Shadow>? shadows,
+    FontStyle? fontStyle,
+  }) =>
+      TextStyle(
+        fontFamily: 'Mukta',
+        fontSize: fontSize,
+        color: color,
+        fontWeight: fontWeight,
+        height: height,
+        shadows: shadows,
+        fontStyle: fontStyle,
+      );
 }
 
 class AppTheme {
-  static ThemeData get darkTheme {
-    return ThemeData(
-      brightness: Brightness.dark,
-      scaffoldBackgroundColor: AppColors.darkBg,
-      colorScheme: const ColorScheme.dark(
-        primary: AppColors.primary,
-        secondary: AppColors.accent,
-        surface: AppColors.darkSurface,
-        error: AppColors.error,
-      ),
-      textTheme: _buildTextTheme(AppColors.textLight),
-      appBarTheme: AppBarTheme(
-        backgroundColor: AppColors.darkBg,
-        elevation: 0,
-        titleTextStyle: GoogleFonts.fredoka(
-          fontSize: 22,
-          fontWeight: FontWeight.bold,
-          color: AppColors.textLight,
-        ),
-        iconTheme: const IconThemeData(color: AppColors.textLight),
-      ),
-      cardTheme: CardThemeData(
-        color: AppColors.darkCard,
-        elevation: 0,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          textStyle: GoogleFonts.fredoka(fontSize: 16, fontWeight: FontWeight.bold),
-          elevation: 0,
-        ),
-      ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: AppColors.darkCard,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(20),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(20),
-          borderSide: BorderSide.none,
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(20),
-          borderSide: const BorderSide(color: AppColors.primary, width: 2),
-        ),
-        labelStyle: const TextStyle(color: AppColors.textMuted),
-      ),
+  static ThemeData get theme {
+    final base = ThemeData(
       useMaterial3: true,
-    );
-  }
-
-  static ThemeData get lightTheme {
-    return ThemeData(
       brightness: Brightness.light,
-      scaffoldBackgroundColor: AppColors.lightBg,
+      fontFamily: 'Mukta',
+      scaffoldBackgroundColor: AppColors.cotton,
+      cardColor: Colors.white,
       colorScheme: const ColorScheme.light(
         primary: AppColors.primary,
-        secondary: AppColors.accent,
-        surface: AppColors.lightSurface,
+        secondary: AppColors.marigold,
+        onSecondary: AppColors.ink,
+        surface: Colors.white,
+        onSurface: AppColors.ink,
         error: AppColors.error,
       ),
-      textTheme: _buildTextTheme(AppColors.textDark),
+    );
+    return base.copyWith(
+      textTheme: base.textTheme
+          .apply(bodyColor: AppColors.ink, displayColor: AppColors.ink),
       appBarTheme: AppBarTheme(
-        backgroundColor: AppColors.lightBg,
+        backgroundColor: AppColors.table,
+        foregroundColor: AppColors.cotton,
         elevation: 0,
-        titleTextStyle: GoogleFonts.fredoka(
-          fontSize: 22,
-          fontWeight: FontWeight.bold,
-          color: AppColors.textDark,
-        ),
-        iconTheme: const IconThemeData(color: AppColors.textDark),
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        titleTextStyle: AppType.display(fontSize: 24, color: AppColors.cotton),
       ),
-      cardTheme: CardThemeData(
-        color: AppColors.lightSurface,
-        elevation: 2,
-        shadowColor: AppColors.primary.withValues(alpha: 0.1),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          textStyle: GoogleFonts.fredoka(fontSize: 16, fontWeight: FontWeight.bold),
-          elevation: 0,
-        ),
+      switchTheme: SwitchThemeData(
+        thumbColor: const WidgetStatePropertyAll(Colors.white),
+        trackColor: WidgetStateProperty.resolveWith((s) =>
+            s.contains(WidgetState.selected)
+                ? AppColors.primary
+                : const Color(0xFFA9B9B6)),
+        trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.lightSurface,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(20),
-          borderSide: const BorderSide(color: AppColors.lightBorder),
-        ),
+        fillColor: Colors.white,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(20),
-          borderSide: const BorderSide(color: AppColors.lightBorder),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.cottonEdge, width: 1.5),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(12),
           borderSide: const BorderSide(color: AppColors.primary, width: 2),
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       ),
-      useMaterial3: true,
-    );
-  }
-
-  static TextTheme _buildTextTheme(Color textColor) {
-    return TextTheme(
-      displayLarge: GoogleFonts.fredoka(
-        fontSize: 48, fontWeight: FontWeight.bold, color: textColor),
-      displayMedium: GoogleFonts.fredoka(
-        fontSize: 36, fontWeight: FontWeight.bold, color: textColor),
-      displaySmall: GoogleFonts.fredoka(
-        fontSize: 28, fontWeight: FontWeight.bold, color: textColor),
-      headlineLarge: GoogleFonts.fredoka(
-        fontSize: 24, fontWeight: FontWeight.bold, color: textColor),
-      headlineMedium: GoogleFonts.fredoka(
-        fontSize: 20, fontWeight: FontWeight.w600, color: textColor),
-      headlineSmall: GoogleFonts.fredoka(
-        fontSize: 18, fontWeight: FontWeight.w600, color: textColor),
-      titleLarge: GoogleFonts.nunito(
-        fontSize: 16, fontWeight: FontWeight.bold, color: textColor),
-      titleMedium: GoogleFonts.nunito(
-        fontSize: 14, fontWeight: FontWeight.w600, color: textColor),
-      bodyLarge: GoogleFonts.nunito(fontSize: 16, color: textColor),
-      bodyMedium: GoogleFonts.nunito(fontSize: 14, color: textColor),
-      bodySmall: GoogleFonts.nunito(
-        fontSize: 12, color: textColor.withValues(alpha: 0.7)),
-      labelLarge: GoogleFonts.nunito(
-        fontSize: 14, fontWeight: FontWeight.bold, color: textColor),
+      dialogTheme: DialogThemeData(
+        backgroundColor: AppColors.cotton,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        titleTextStyle: AppType.display(fontSize: 24, color: AppColors.ink),
+        contentTextStyle: AppType.body(color: AppColors.inkSoft),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppColors.ink,
+        contentTextStyle: AppType.body(color: AppColors.cotton),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
     );
   }
 }

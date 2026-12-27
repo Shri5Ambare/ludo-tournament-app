@@ -116,7 +116,7 @@ class AIEngine {
     // Move to safe zone: +25
     if (rules.safeZonesEnabled &&
         newPos < BoardPaths.homeLaneStart &&
-        BoardPaths.isSafePosition(player.index, newPos)) {
+        BoardPaths.isSafePosition(player.seat, newPos)) {
       score += 25;
     }
 
@@ -157,7 +157,7 @@ class AIEngine {
   static bool _isInDanger(
       Player player, int newPos, List<Player> allPlayers, CustomRules rules) {
     if (newPos >= BoardPaths.homeLaneStart) return false;
-    final newAbsPos = (newPos + BoardPaths.playerStartIndex[player.index]) % 52;
+    final newAbsPos = (newPos + BoardPaths.playerStartIndex[player.seat]) % 52;
     if (rules.safeZonesEnabled &&
         BoardPaths.safePositions.contains(newAbsPos)) {
       return false;
@@ -168,7 +168,7 @@ class AIEngine {
       for (final t in opponent.tokens) {
         if (!t.isActive || t.position >= BoardPaths.homeLaneStart) continue;
         final oppAbsPos =
-            (t.position + BoardPaths.playerStartIndex[opponent.index]) % 52;
+            (t.position + BoardPaths.playerStartIndex[opponent.seat]) % 52;
         // Check if opponent is within 1-6 steps behind
         final diff = (newAbsPos - oppAbsPos + 52) % 52;
         if (diff >= 1 && diff <= 6) return true;

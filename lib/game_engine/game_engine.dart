@@ -27,7 +27,7 @@ class GameEngine {
       List<Player> players, int playerIndex, int position, CustomRules rules) {
     if (position >= BoardPaths.homeLaneStart) return false;
     final absPos =
-        (position + BoardPaths.playerStartIndex[playerIndex]) % 52;
+        (position + BoardPaths.playerStartIndex[players[playerIndex].seat]) % 52;
     if (rules.safeZonesEnabled && BoardPaths.safePositions.contains(absPos)) {
       return false;
     }
@@ -42,7 +42,7 @@ class GameEngine {
       !owner.hasWon &&
       t.state == TokenState.active &&
       t.position < BoardPaths.homeLaneStart &&
-      (t.position + BoardPaths.playerStartIndex[owner.index]) % 52 == absPos;
+      (t.position + BoardPaths.playerStartIndex[owner.seat]) % 52 == absPos;
 
   static List<int> getMovableTokens(GameState state, Player player, int diceValue) {
     final rules = state.customRules;
@@ -97,7 +97,7 @@ class GameEngine {
     if (token.isAtHome) {
       newPosition = 0;
       newState = TokenState.active;
-      log.add('${currentPlayer.name} unlocked a token! 🔓');
+      log.add('${currentPlayer.name} brought a pawn out.');
     } else {
       final next = BoardPaths.advance(token.position, state.diceValue,
           canEnterHomeLane: canEnterHomeLane(currentPlayer, rules));
@@ -107,13 +107,13 @@ class GameEngine {
       if (newPosition == BoardPaths.finishStep) {
         newState = TokenState.finished;
         newPosition = 58;
-        log.add('${currentPlayer.name}\'s token reached HOME! 🏠🎉');
+        log.add('${currentPlayer.name} got a pawn home!');
       } else if (newPosition >= BoardPaths.homeLaneStart) {
         newState = TokenState.safe;
-        log.add('${currentPlayer.name} entered home column.');
-      } else if (rules.safeZonesEnabled && BoardPaths.isSafePosition(currentPlayer.index, newPosition)) {
+        log.add('${currentPlayer.name} is on the home stretch.');
+      } else if (rules.safeZonesEnabled && BoardPaths.isSafePosition(currentPlayer.seat, newPosition)) {
         newState = TokenState.safe;
-        log.add('${currentPlayer.name} is on a safe star ⭐');
+        log.add('${currentPlayer.name} is safe on a star.');
       } else {
         newState = TokenState.active;
       }
@@ -155,7 +155,7 @@ class GameEngine {
       final rank = players.where((p) => p.rank > 0).length + 1;
       updatedPlayer = updatedPlayer.copyWith(rank: rank);
       players[currentPlayer.index] = updatedPlayer;
-      log.add('🏆 ${currentPlayer.name} finished #$rank!');
+      log.add('${currentPlayer.name} finished in place $rank.');
       if (rank == 1) winnerId = currentPlayer.index;
     }
 
@@ -183,7 +183,7 @@ class GameEngine {
     if (consSixes >= 3) {
       consSixes = 0; // Start a new streak
       if (rules.tripleSixBringsCoinOut) {
-         log.add('${currentPlayer.name} rolled 3 sixes! Bringing one token out automatically.');
+         log.add('${currentPlayer.name} rolled 3 sixes and brings a pawn out.');
          final homeIndexes = updatedTokens.where((t) => t.isAtHome).map((t) => t.id).toList();
          if (homeIndexes.isNotEmpty) {
            updatedTokens[homeIndexes.first] = updatedTokens[homeIndexes.first].copyWith(
@@ -194,13 +194,13 @@ class GameEngine {
       }
       
       if (rules.tripleSixForfeit) {
-        log.add('${currentPlayer.name} rolled 3 sixes — turn forfeited! 🚫');
+        log.add('${currentPlayer.name} rolled 3 sixes and loses the turn.');
         extraTurn = false;
       }
     }
 
     if (extraTurn) {
-      log.add('${currentPlayer.name} gets another roll! 🎲');
+      log.add('${currentPlayer.name} rolls again.');
       return state.copyWith(
         players: players,
         diceValue: 0,
@@ -247,7 +247,7 @@ class GameEngine {
       bool skipTurn = false;
       
       if (rules.tripleOneKillsOwn) {
-        log.add('💀 ${player.name} rolled 3 ones! Own furthest token is killed.');
+        log.add('${player.name} rolled 3 ones. The lead pawn goes back.');
         // Kill furthest active token
         final activeTokens = player.activeTokens;
         if (activeTokens.isNotEmpty) {
@@ -264,12 +264,11 @@ class GameEngine {
       if (rules.tripleOneSkipsTurn) skipTurn = true;
       
       if (skipTurn) {
-        log.add('${player.name}\'s turn skipped due to 3 ones! 🚫');
+        log.add('${player.name} rolled 3 ones and loses the turn.');
         return state.copyWith(
           players: players,
           diceValue: 0, // Reset
           lastDiceValue: diceValue,
-          rollCount: state.rollCount + 1,
           hasRolled: false,
           currentPlayerIndex: _nextActivePlayer(players, player.index),
           phase: GamePhase.rolling,
@@ -284,7 +283,6 @@ class GameEngine {
       players: players,
       diceValue: diceValue,
       lastDiceValue: diceValue,
-      rollCount: state.rollCount + 1,
       consecutiveSixes: consSixes,
       eventLog: _trimLog(log)
     );
@@ -292,7 +290,7 @@ class GameEngine {
     final movable = getMovableTokens(sWithDice, players[player.index], diceValue);
 
     if (movable.isEmpty) {
-      log.add('${player.name} has no moves — skipped.');
+      log.add('${player.name} has no move.');
       final next = _nextActivePlayer(players, player.index);
       final s = sWithDice.copyWith(
         hasRolled: true,
@@ -332,7 +330,7 @@ class GameEngine {
     required CustomRules rules,
   }) {
     final updated = List<Player>.from(players);
-    final movingAbsPos = (newPosition + BoardPaths.playerStartIndex[movingPlayerIndex]) % 52;
+    final movingAbsPos = (newPosition + BoardPaths.playerStartIndex[players[movingPlayerIndex].seat]) % 52;
 
     if (rules.safeZonesEnabled && BoardPaths.safePositions.contains(movingAbsPos)) return players;
 
@@ -341,7 +339,7 @@ class GameEngine {
       final opponent = players[i];
       final newTokens = opponent.tokens.map((t) {
         if (!_isCuttableAt(opponent, t, movingAbsPos)) return t;
-        log.add('✂️ ${players[movingPlayerIndex].name} cut ${opponent.name}\'s token!');
+        log.add('${players[movingPlayerIndex].name} cut ${opponent.name}!');
         return t.copyWith(state: TokenState.home, position: -1);
       }).toList();
       updated[i] = opponent.copyWith(tokens: newTokens);
@@ -377,6 +375,17 @@ class GameEngine {
           ? rules.copyWith(mustCutIfCuttable: true, tripleSixForfeit: true)
           : rules;
 
+  /// Plays a bots-only game to the end and returns the finished state.
+  static GameState playOut(GameState state) {
+    var s = state;
+    while (!s.isFinished) {
+      s = s.hasRolled
+          ? moveToken(s, s.movableTokenIds[_random.nextInt(s.movableTokenIds.length)])
+          : applyDiceRoll(s, rollDice());
+    }
+    return s;
+  }
+
   // ── Create initial state ───────────────────────────────────────────────────
 
   static GameState createInitialState({
@@ -388,14 +397,17 @@ class GameEngine {
     final players = playerConfigs.asMap().entries.map((e) {
       final i = e.key;
       final cfg = e.value;
+      // Two players face each other across the board
+      final seat = playerConfigs.length == 2 ? i * 2 : i;
       return Player(
         index: i,
-        name: cfg['name'] as String? ?? BoardPaths.playerColorNames[i],
+        seat: seat,
+        name: cfg['name'] as String? ?? BoardPaths.playerColorNames[seat],
         type: cfg['type'] as PlayerType? ?? PlayerType.human,
         aiDifficulty: cfg['difficulty'] as String? ?? AIDifficulty.medium,
         tokens: List.generate(
             AppConstants.tokensPerPlayer,
-            (j) => Token(id: j, playerIndex: i)),
+            (j) => Token(id: j, playerIndex: i, seat: seat)),
         avatarEmoji: cfg['avatar'] as String? ?? '🎮',
         hasCut: false,
         tokensToWin: gameMode == GameMode.quick

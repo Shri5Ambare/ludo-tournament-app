@@ -1,5 +1,6 @@
 // lib/core/constants/board_paths.dart
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 
 /// Defines the complete Ludo board paths for all 4 players.
 /// The board is a 15x15 grid. Each cell is identified by (row, col).
@@ -42,10 +43,10 @@ class BoardPaths {
 
   /// Player colors
   static const List<Color> playerColors = [
-    Color(0xFFE53935), // Red
-    Color(0xFF1E88E5), // Blue (Swapped with Green)
-    Color(0xFFFDD835), // Yellow
-    Color(0xFF43A047), // Green (Swapped with Blue)
+    AppColors.redPlayer,
+    AppColors.bluePlayer,
+    AppColors.yellowPlayer,
+    AppColors.greenPlayer,
   ];
 
   static const List<Color> playerColorsDark = [
@@ -66,6 +67,31 @@ class BoardPaths {
 
   /// Each player's home column entry index on main path
   static const List<int> homeEntryIndex = [50, 11, 24, 37];
+
+  // ── Token progress ─────────────────────────────────────────────────────────
+  // A token's position counts steps from its own start square:
+  //   0-50   main path, 50 being the square in front of its home lane
+  //   51     main path, only reached by tokens that may not enter the lane yet
+  //   52-56  home lane
+  //   57     home (finished)
+  static const int lastStepBeforeLane = 50;
+  static const int homeLaneStart = 52;
+  static const int finishStep = 57;
+
+  /// Position after moving [steps] from [position], or null if that overshoots
+  /// home. When [canEnterHomeLane] is false the token keeps circling the board.
+  static int? advance(int position, int steps, {bool canEnterHomeLane = true}) {
+    if (position >= homeLaneStart) {
+      final next = position + steps;
+      return next <= finishStep ? next : null;
+    }
+    if (canEnterHomeLane && position <= lastStepBeforeLane) {
+      final next = position + steps;
+      // Step 51 lies past the lane entrance, so tokens turning in skip it.
+      return next > lastStepBeforeLane ? next + 1 : next;
+    }
+    return (position + steps) % mainPath.length;
+  }
 
   /// Center cell
   static const List<int> centerCell = [7, 7];

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/chat_provider.dart';
 
@@ -218,7 +217,7 @@ class _GameChatPanelState extends ConsumerState<GameChatPanel>
           Container(width: 36, height: 4,
               decoration: BoxDecoration(color: AppColors.darkBorder, borderRadius: BorderRadius.circular(2))),
           const Spacer(),
-          Text('💬 Chat', style: GoogleFonts.fredoka(fontSize: 15, color: Colors.white70)),
+          Text('💬 Chat', style: AppType.body(fontSize: 15, color: Colors.white70)),
           const Spacer(),
           GestureDetector(
             onTap: () => ref.read(chatProvider.notifier).closeChat(),
@@ -237,8 +236,8 @@ class _GameChatPanelState extends ConsumerState<GameChatPanel>
           children: [
             const Text('💬', style: TextStyle(fontSize: 32)),
             const SizedBox(height: 8),
-            Text('No messages yet', style: GoogleFonts.nunito(fontSize: 13, color: AppColors.textMuted)),
-            Text('Say hello! 👋', style: GoogleFonts.nunito(fontSize: 11, color: AppColors.textMuted)),
+            Text('No messages yet', style: AppType.body(fontSize: 13, color: AppColors.textMuted)),
+            Text('Say hello! 👋', style: AppType.body(fontSize: 11, color: AppColors.textMuted)),
           ],
         ),
       );
@@ -311,14 +310,14 @@ class _GameChatPanelState extends ConsumerState<GameChatPanel>
               ),
               child: TextField(
                 controller: _textController,
-                style: GoogleFonts.nunito(color: Colors.white, fontSize: 13),
+                style: AppType.body(color: Colors.white, fontSize: 13),
                 maxLength: 120,
                 maxLines: 1,
                 textInputAction: TextInputAction.send,
                 onSubmitted: (_) => _sendText(),
                 decoration: InputDecoration(
                   hintText: 'Type a message...',
-                  hintStyle: GoogleFonts.nunito(color: Colors.white38, fontSize: 13),
+                  hintStyle: AppType.body(color: Colors.white38, fontSize: 13),
                   border: InputBorder.none,
                   counterText: '',
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
@@ -370,7 +369,7 @@ class _ChatBubble extends StatelessWidget {
             borderRadius: BorderRadius.circular(10),
           ),
           child: Text(message.content,
-              style: GoogleFonts.nunito(fontSize: 10, color: Colors.white38)),
+              style: AppType.body(fontSize: 10, color: Colors.white38)),
         ),
       ),
     );
@@ -391,7 +390,7 @@ class _ChatBubble extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(left: 2, bottom: 2),
                   child: Text(message.playerName,
-                      style: GoogleFonts.nunito(fontSize: 9, color: message.playerColor, fontWeight: FontWeight.bold)),
+                      style: AppType.body(fontSize: 9, color: message.playerColor, fontWeight: FontWeight.bold)),
                 ),
               Text(message.content, style: const TextStyle(fontSize: 28)),
             ],
@@ -420,7 +419,7 @@ class _ChatBubble extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(left: 4, bottom: 2),
                     child: Text(message.playerName,
-                        style: GoogleFonts.nunito(fontSize: 9, color: message.playerColor, fontWeight: FontWeight.bold)),
+                        style: AppType.body(fontSize: 9, color: message.playerColor, fontWeight: FontWeight.bold)),
                   ),
                 Container(
                   constraints: const BoxConstraints(maxWidth: 220),
@@ -435,12 +434,12 @@ class _ChatBubble extends StatelessWidget {
                     ),
                     border: isSelf ? null : Border.all(color: message.playerColor.withValues(alpha: 0.3)),
                   ),
-                  child: Text(message.content, style: GoogleFonts.nunito(fontSize: 13, color: Colors.white)),
+                  child: Text(message.content, style: AppType.body(fontSize: 13, color: Colors.white)),
                 ),
                 Padding(
                   padding: const EdgeInsets.only(top: 2, left: 4, right: 4),
                   child: Text(_fmt(message.timestamp),
-                      style: GoogleFonts.nunito(fontSize: 9, color: Colors.white24)),
+                      style: AppType.body(fontSize: 9, color: Colors.white24)),
                 ),
               ],
             ),

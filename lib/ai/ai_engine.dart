@@ -3,6 +3,7 @@ import 'dart:math';
 import '../models/game_models.dart';
 import '../core/constants/app_constants.dart';
 import '../core/constants/board_paths.dart';
+import '../game_engine/game_engine.dart';
 
 /// AI decision engine for bot players
 class AIEngine {
@@ -15,6 +16,7 @@ class AIEngine {
     required List<Player> allPlayers,
     required int diceValue,
     required String difficulty,
+    CustomRules rules = const CustomRules(),
   }) {
     if (movableTokenIds.length == 1) return movableTokenIds.first;
 
@@ -22,10 +24,10 @@ class AIEngine {
       case AIDifficulty.easy:
         return _easyChoice(movableTokenIds);
       case AIDifficulty.hard:
-        return _hardChoice(player, movableTokenIds, allPlayers, diceValue);
+        return _hardChoice(player, movableTokenIds, allPlayers, diceValue, rules);
       case AIDifficulty.medium:
       default:
-        return _mediumChoice(player, movableTokenIds, allPlayers, diceValue);
+        return _mediumChoice(player, movableTokenIds, allPlayers, diceValue, rules);
     }
   }
 
@@ -44,6 +46,7 @@ class AIEngine {
     List<int> movableTokenIds,
     List<Player> allPlayers,
     int diceValue,
+    CustomRules rules,
   ) {
     // Priority 1: unlock a token if rolling 6 and all locked
     final homeTokens = movableTokenIds
@@ -55,7 +58,7 @@ class AIEngine {
 
     // Priority 2: if can cut an opponent
     for (final id in movableTokenIds) {
-      if (_canCut(player, id, allPlayers, diceValue)) return id;
+      if (_canCut(player, id, allPlayers, diceValue, rules)) return id;
     }
 
     // Priority 3: move token closest to home
@@ -70,12 +73,13 @@ class AIEngine {
     List<int> movableTokenIds,
     List<Player> allPlayers,
     int diceValue,
+    CustomRules rules,
   ) {
     int bestId = movableTokenIds.first;
     int bestScore = -999;
 
     for (final id in movableTokenIds) {
-      final score = _scoreMove(player, id, allPlayers, diceValue);
+      final score = _scoreMove(player, id, allPlayers, diceValue, rules);
       if (score > bestScore) {
         bestScore = score;
         bestId = id;
@@ -89,6 +93,7 @@ class AIEngine {
     int tokenId,
     List<Player> allPlayers,
     int diceValue,
+    CustomRules rules,
   ) {
     int score = 0;
     final token = player.tokens[tokenId];
@@ -96,28 +101,33 @@ class AIEngine {
     // Unlock token: +30
     if (token.isAtHome) return 30;
 
-    final newPos = token.position + diceValue;
+    final newPos = _target(player, token, diceValue, rules);
+    if (newPos == null) return -999; // Overshoots home
 
     // Reach home (finish): +100
-    if (newPos == 57) return 100;
+    if (newPos == BoardPaths.finishStep) return 100;
 
     // Enter home column: +40
-    if (newPos > 51 && token.position <= 51) score += 40;
+    if (newPos >= BoardPaths.homeLaneStart &&
+        token.position < BoardPaths.homeLaneStart) {
+      score += 40;
+    }
 
     // Move to safe zone: +25
-    if (newPos <= 51 &&
-        BoardPaths.isSafePosition(player.index, newPos)) {
+    if (rules.safeZonesEnabled &&
+        newPos < BoardPaths.homeLaneStart &&
+        BoardPaths.isSafePosition(player.seat, newPos)) {
       score += 25;
     }
 
     // Cut opponent: +50
-    if (_canCut(player, tokenId, allPlayers, diceValue)) score += 50;
+    if (_canCut(player, tokenId, allPlayers, diceValue, rules)) score += 50;
 
     // Advance progress: +distance/2
     score += diceValue ~/ 2;
 
     // Avoid danger zone (opponent near): -15
-    if (_isInDanger(player, newPos, allPlayers)) score -= 15;
+    if (_isInDanger(player, newPos, allPlayers, rules)) score -= 15;
 
     // Prefer tokens already on board
     if (!token.isAtHome) score += 5;
@@ -130,38 +140,35 @@ class AIEngine {
     int tokenId,
     List<Player> allPlayers,
     int diceValue,
+    CustomRules rules,
   ) {
     final token = player.tokens[tokenId];
     if (token.isAtHome) return false;
-    final newPos = token.position + diceValue;
-    if (newPos > 51) return false;
-
-    final newAbsPos = (newPos + BoardPaths.playerStartIndex[player.index]) % 52;
-    if (BoardPaths.safePositions.contains(newAbsPos)) return false;
-
-    for (final opponent in allPlayers) {
-      if (opponent.index == player.index) continue;
-      for (final t in opponent.tokens) {
-        if (!t.isActive || t.position > 51) continue;
-        final oppAbsPos =
-            (t.position + BoardPaths.playerStartIndex[opponent.index]) % 52;
-        if (oppAbsPos == newAbsPos) return true;
-      }
-    }
-    return false;
+    final newPos = _target(player, token, diceValue, rules);
+    return newPos != null &&
+        GameEngine.wouldCut(allPlayers, player.index, newPos, rules);
   }
 
-  static bool _isInDanger(Player player, int newPos, List<Player> allPlayers) {
-    if (newPos > 51) return false;
-    final newAbsPos = (newPos + BoardPaths.playerStartIndex[player.index]) % 52;
-    if (BoardPaths.safePositions.contains(newAbsPos)) return false;
+  static int? _target(
+          Player player, Token token, int diceValue, CustomRules rules) =>
+      BoardPaths.advance(token.position, diceValue,
+          canEnterHomeLane: GameEngine.canEnterHomeLane(player, rules));
+
+  static bool _isInDanger(
+      Player player, int newPos, List<Player> allPlayers, CustomRules rules) {
+    if (newPos >= BoardPaths.homeLaneStart) return false;
+    final newAbsPos = (newPos + BoardPaths.playerStartIndex[player.seat]) % 52;
+    if (rules.safeZonesEnabled &&
+        BoardPaths.safePositions.contains(newAbsPos)) {
+      return false;
+    }
 
     for (final opponent in allPlayers) {
-      if (opponent.index == player.index) continue;
+      if (opponent.index == player.index || opponent.hasWon) continue;
       for (final t in opponent.tokens) {
-        if (!t.isActive || t.position > 51) continue;
+        if (!t.isActive || t.position >= BoardPaths.homeLaneStart) continue;
         final oppAbsPos =
-            (t.position + BoardPaths.playerStartIndex[opponent.index]) % 52;
+            (t.position + BoardPaths.playerStartIndex[opponent.seat]) % 52;
         // Check if opponent is within 1-6 steps behind
         final diff = (newAbsPos - oppAbsPos + 52) % 52;
         if (diff >= 1 && diff <= 6) return true;

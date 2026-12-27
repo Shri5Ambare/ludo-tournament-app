@@ -3,8 +3,8 @@ description: A full-featured Ludo app with Tournament Mode - inspired by Ludo Ki
 version: 1.0.0+1
 
 environment:
-  sdk: '>=3.0.0 <4.0.0'
-  flutter: ">=3.10.0"
+  sdk: '>=3.10.0 <4.0.0'
+  flutter: ">=3.38.1"
 
 dependencies:
   flutter:
@@ -30,7 +30,6 @@ dependencies:
   shared_preferences: ^2.2.2
 
   # UI & Utils
-  google_fonts: ^6.1.0
   flutter_svg: ^2.0.9
   cached_network_image: ^3.3.1
   uuid: ^4.2.2
@@ -49,7 +48,10 @@ dependencies:
 
   # Connectivity
   connectivity_plus: ^5.0.2
-  shake: ^2.2.0
+  shake: ^3.0.0
+
+  # Ads (AdMob)
+  google_mobile_ads: ^9.3.0
 
   # Supabase (online multiplayer backend)
   supabase_flutter: ^2.3.4
@@ -68,5 +70,19 @@ flutter:
   assets:
     - assets/images/
     - assets/audio/
+    - assets/fonts/yatraone-OFL.txt
+    - assets/fonts/mukta-OFL.txt
+
+  fonts:
+    - family: YatraOne
+      fonts:
+        - asset: assets/fonts/YatraOne-Regular.ttf
+    - family: Mukta
+      fonts:
+        - asset: assets/fonts/Mukta-Regular.ttf
+        - asset: assets/fonts/Mukta-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Mukta-ExtraBold.ttf
+          weight: 800
 
 

@@ -1,6 +1,5 @@
 // lib/widgets/common/achievement_widget.dart
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_theme.dart';
 
 class Achievement {
@@ -119,7 +118,7 @@ class _AchievementCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               achievement.title,
-              style: GoogleFonts.fredoka(
+              style: AppType.body(
                 fontSize: 12,
                 color: unlocked ? Colors.white : Colors.white38,
               ),
@@ -145,7 +144,7 @@ class _AchievementCard extends StatelessWidget {
               ),
               Text(
                 '${achievement.progress}/${achievement.total}',
-                style: GoogleFonts.nunito(
+                style: AppType.body(
                     fontSize: 9, color: AppColors.textMuted),
               ),
             ],
@@ -167,11 +166,11 @@ class _AchievementCard extends StatelessWidget {
             Text(achievement.emoji, style: const TextStyle(fontSize: 48)),
             const SizedBox(height: 8),
             Text(achievement.title,
-                style: GoogleFonts.fredoka(
+                style: AppType.body(
                     fontSize: 22, color: Colors.white)),
             const SizedBox(height: 4),
             Text(achievement.description,
-                style: GoogleFonts.nunito(
+                style: AppType.body(
                     fontSize: 14, color: Colors.white70),
                 textAlign: TextAlign.center),
             const SizedBox(height: 12),
@@ -185,7 +184,7 @@ class _AchievementCard extends StatelessWidget {
               ),
               child: Text(
                 achievement.unlocked ? '✅ Unlocked!' : '🔒 Locked',
-                style: GoogleFonts.nunito(
+                style: AppType.body(
                   fontSize: 13,
                   color: achievement.unlocked
                       ? AppColors.greenPlayer
@@ -199,7 +198,7 @@ class _AchievementCard extends StatelessWidget {
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: Text('Close',
-                style: GoogleFonts.nunito(color: AppColors.primary)),
+                style: AppType.body(color: AppColors.primary)),
           ),
         ],
       ),

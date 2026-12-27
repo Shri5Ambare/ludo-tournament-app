@@ -12,8 +12,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme/app_theme.dart';
+import '../../widgets/ui/controls.dart';
 import '../../providers/friends_provider.dart';
 import '../../services/supabase_service.dart';
 
@@ -75,8 +75,8 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen>
                   color: AppColors.darkSurface,
                   child: TabBar(
                     controller: _tabs,
-                    labelStyle: GoogleFonts.fredoka(fontSize: 14),
-                    unselectedLabelStyle: GoogleFonts.fredoka(fontSize: 13),
+                    labelStyle: AppType.body(fontSize: 14),
+                    unselectedLabelStyle: AppType.body(fontSize: 13),
                     labelColor: AppColors.primaryLight,
                     unselectedLabelColor: Colors.white38,
                     indicatorColor: AppColors.primary,
@@ -116,25 +116,15 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text('🔐', style: TextStyle(fontSize: 60)),
-            const SizedBox(height: 24),
-            Text('Sign in to See Friends',
-                style: GoogleFonts.fredoka(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
-            const SizedBox(height: 12),
-            Text('Join the community to challenge your friends, track your wins, and climb the global leaderboard!',
+            Text('Sign in to find friends',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.nunito(color: Colors.white60, fontSize: 14)),
-            const SizedBox(height: 32),
-            ElevatedButton(
-              onPressed: () => context.push('/online/auth'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-              ),
-              child: Text('SIGN IN NOW', style: GoogleFonts.fredoka(fontWeight: FontWeight.bold)),
-            ),
+                style: AppType.display(color: AppColors.cotton, fontSize: 28)),
+            const SizedBox(height: 10),
+            Text('Add people you know and invite them to a game.',
+                textAlign: TextAlign.center,
+                style: AppType.body(color: const Color(0xFFB9D3D2), fontSize: 17)),
+            const SizedBox(height: 28),
+            BlockButton.text('Sign in', onPressed: () => context.push('/online/auth')),
           ],
         ),
       ),
@@ -150,14 +140,14 @@ class _FriendsScreenState extends ConsumerState<FriendsScreen>
         onPressed: () => context.pop(),
       ),
       title: Text(
-        _inviteMode ? '📨 Invite Friends' : '👥 Friends',
-        style: GoogleFonts.fredoka(color: Colors.white, fontSize: 20),
+        _inviteMode ? 'Invite friends' : 'Friends',
+        style: AppType.display(color: AppColors.cotton, fontSize: 24),
       ),
       actions: [
         if (_inviteMode)
           TextButton(
             onPressed: () => context.pop(),
-            child: Text('Done', style: GoogleFonts.nunito(color: AppColors.primaryLight)),
+            child: Text('Done', style: AppType.body(color: AppColors.primaryLight)),
           )
         else
           IconButton(
@@ -296,18 +286,18 @@ class _FriendTile extends ConsumerWidget {
           ),
           title: Text(
             friend.username,
-            style: GoogleFonts.fredoka(color: Colors.white, fontSize: 15),
+            style: AppType.body(color: Colors.white, fontSize: 15),
           ),
           subtitle: Row(
             children: [
               Text(
                 friend.statusLabel,
-                style: GoogleFonts.nunito(fontSize: 11, color: friend.statusColor),
+                style: AppType.body(fontSize: 11, color: friend.statusColor),
               ),
               const SizedBox(width: 8),
               Text(
                 'Lv.${friend.level}  •  ${friend.wins}W',
-                style: GoogleFonts.nunito(fontSize: 11, color: Colors.white38),
+                style: AppType.body(fontSize: 11, color: Colors.white38),
               ),
             ],
           ),
@@ -334,19 +324,19 @@ class _FriendTile extends ConsumerWidget {
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.darkCard,
         title: Text('Remove Friend?',
-            style: GoogleFonts.fredoka(color: Colors.white)),
+            style: AppType.body(color: Colors.white)),
         content: Text(
           'Remove ${friend.username} from your friends list?',
-          style: GoogleFonts.nunito(color: Colors.white70),
+          style: AppType.body(color: Colors.white70),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Cancel', style: GoogleFonts.nunito(color: Colors.white54)),
+            child: Text('Cancel', style: AppType.body(color: Colors.white54)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text('Remove', style: GoogleFonts.nunito(color: AppColors.error)),
+            child: Text('Remove', style: AppType.body(color: AppColors.error)),
           ),
         ],
       ),
@@ -404,7 +394,7 @@ class _InviteButtonState extends ConsumerState<_InviteButton> {
                 child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
             : Text(
                 _sent ? '✓ Sent' : '📨 Invite',
-                style: GoogleFonts.fredoka(fontSize: 13),
+                style: AppType.body(fontSize: 13),
               ),
       ),
     );
@@ -431,7 +421,7 @@ class _WatchButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(10),
           border: Border.all(color: Colors.white12),
         ),
-        child: Text('👀', style: GoogleFonts.nunito(fontSize: 15)),
+        child: Text('👀', style: AppType.body(fontSize: 15)),
       ),
     );
   }
@@ -461,7 +451,7 @@ class _JoinButton extends StatelessWidget {
         ),
         elevation: 0,
       ),
-      child: Text('Join', style: GoogleFonts.fredoka(fontSize: 13)),
+      child: Text('Join', style: AppType.body(fontSize: 13)),
     );
   }
 }
@@ -489,9 +479,9 @@ class _OutgoingRequestTile extends ConsumerWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(request.fromUsername,
-                  style: GoogleFonts.fredoka(color: Colors.white70, fontSize: 14)),
+                  style: AppType.body(color: Colors.white70, fontSize: 14)),
               Text('Request pending...',
-                  style: GoogleFonts.nunito(fontSize: 11, color: Colors.white38)),
+                  style: AppType.body(fontSize: 11, color: Colors.white38)),
             ]),
           ),
           GestureDetector(
@@ -527,11 +517,11 @@ class _SearchTab extends ConsumerWidget {
             ),
             child: TextField(
               controller: searchController,
-              style: GoogleFonts.nunito(color: Colors.white),
+              style: AppType.body(color: Colors.white),
               onChanged: (q) => ref.read(friendsProvider.notifier).searchUsers(q),
               decoration: InputDecoration(
                 hintText: 'Search by username...',
-                hintStyle: GoogleFonts.nunito(color: Colors.white38),
+                hintStyle: AppType.body(color: Colors.white38),
                 prefixIcon: const Icon(Icons.search_rounded, color: Colors.white38),
                 suffixIcon: searchController.text.isNotEmpty
                     ? IconButton(
@@ -557,7 +547,7 @@ class _SearchTab extends ConsumerWidget {
                   : state.searchResults.isEmpty
                       ? Center(
                           child: Text('No players found',
-                              style: GoogleFonts.nunito(color: Colors.white38)),
+                              style: AppType.body(color: Colors.white38)),
                         )
                       : ListView.builder(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -636,10 +626,10 @@ class _SearchResultTileState extends ConsumerState<_SearchResultTile> {
           ),
         ]),
         title: Text(widget.user.username,
-            style: GoogleFonts.fredoka(color: Colors.white, fontSize: 14)),
+            style: AppType.body(color: Colors.white, fontSize: 14)),
         subtitle: Text(
           'Lv.${widget.user.level}  •  ${widget.user.wins}W  •  ${widget.user.statusLabel}',
-          style: GoogleFonts.nunito(fontSize: 11, color: Colors.white38),
+          style: AppType.body(fontSize: 11, color: Colors.white38),
         ),
         trailing: isFriend
             ? Container(
@@ -649,7 +639,7 @@ class _SearchResultTileState extends ConsumerState<_SearchResultTile> {
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: AppColors.greenPlayer.withValues(alpha: 0.3)),
                 ),
-                child: Text('Friends', style: GoogleFonts.nunito(fontSize: 11, color: AppColors.greenPlayer)),
+                child: Text('Friends', style: AppType.body(fontSize: 11, color: AppColors.greenPlayer)),
               )
             : ElevatedButton(
                 onPressed: isPending || _sending ? null : _sendRequest,
@@ -665,7 +655,7 @@ class _SearchResultTileState extends ConsumerState<_SearchResultTile> {
                     ? const SizedBox(width: 14, height: 14,
                         child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                     : Text(isPending ? '✓ Sent' : '+ Add',
-                        style: GoogleFonts.fredoka(fontSize: 12)),
+                        style: AppType.body(fontSize: 12)),
               ),
       ),
     );
@@ -695,7 +685,7 @@ class _RequestsBanner extends ConsumerWidget {
             const Text('📬', style: TextStyle(fontSize: 16)),
             const SizedBox(width: 8),
             Text('${requests.length} Friend Request${requests.length > 1 ? 's' : ''}',
-                style: GoogleFonts.fredoka(color: AppColors.primaryLight, fontSize: 14)),
+                style: AppType.body(color: AppColors.primaryLight, fontSize: 14)),
           ]),
           const SizedBox(height: 8),
           ...requests.map((r) => _RequestRow(request: r)),
@@ -719,7 +709,7 @@ class _RequestRow extends ConsumerWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(request.fromUsername,
-                style: GoogleFonts.nunito(color: Colors.white, fontSize: 13)),
+                style: AppType.body(color: Colors.white, fontSize: 13)),
           ),
           // Accept
           _ActionBtn(
@@ -789,11 +779,11 @@ class _GameInviteBanner extends ConsumerWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(
                 '${invite.fromUsername} invited you!',
-                style: GoogleFonts.fredoka(color: Colors.white, fontSize: 14),
+                style: AppType.body(color: Colors.white, fontSize: 14),
               ),
               Text(
                 '🎮 ${invite.gameMode.toUpperCase()} • Room ${invite.roomCode}',
-                style: GoogleFonts.nunito(fontSize: 11, color: Colors.white54),
+                style: AppType.body(fontSize: 11, color: Colors.white54),
               ),
             ]),
           ),
@@ -815,7 +805,7 @@ class _GameInviteBanner extends ConsumerWidget {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
               elevation: 0,
             ),
-            child: Text('Join', style: GoogleFonts.fredoka(fontSize: 13)),
+            child: Text('Join', style: AppType.body(fontSize: 13)),
           ),
           const SizedBox(width: 6),
           GestureDetector(
@@ -841,7 +831,7 @@ class _SectionHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       child: Row(children: [
         Text(label,
-            style: GoogleFonts.fredoka(
+            style: AppType.body(
                 color: Colors.white54, fontSize: 12, letterSpacing: 0.5)),
         const SizedBox(width: 6),
         Container(
@@ -850,7 +840,7 @@ class _SectionHeader extends StatelessWidget {
             color: Colors.white10,
             borderRadius: BorderRadius.circular(8),
           ),
-          child: Text('$count', style: GoogleFonts.nunito(fontSize: 10, color: Colors.white38)),
+          child: Text('$count', style: AppType.body(fontSize: 10, color: Colors.white38)),
         ),
       ]),
     );
@@ -882,10 +872,10 @@ class _EmptyFriends extends StatelessWidget {
         children: [
           const Text('👥', style: TextStyle(fontSize: 48)),
           const SizedBox(height: 12),
-          Text('No friends yet', style: GoogleFonts.fredoka(color: Colors.white, fontSize: 20)),
+          Text('No friends yet', style: AppType.body(color: Colors.white, fontSize: 20)),
           const SizedBox(height: 6),
           Text('Search for players to add them!',
-              style: GoogleFonts.nunito(color: Colors.white38, fontSize: 13)),
+              style: AppType.body(color: Colors.white38, fontSize: 13)),
         ],
       ),
     );
@@ -901,10 +891,10 @@ class _SearchHint extends StatelessWidget {
         children: [
           const Text('🔍', style: TextStyle(fontSize: 48)),
           const SizedBox(height: 12),
-          Text('Find Players', style: GoogleFonts.fredoka(color: Colors.white70, fontSize: 18)),
+          Text('Find Players', style: AppType.body(color: Colors.white70, fontSize: 18)),
           const SizedBox(height: 6),
           Text('Search by username to add friends',
-              style: GoogleFonts.nunito(color: Colors.white38, fontSize: 13)),
+              style: AppType.body(color: Colors.white38, fontSize: 13)),
         ],
       ),
     );

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 import '../models/tournament_model.dart';
 import '../models/game_models.dart';
+import '../game_engine/game_engine.dart';
+import 'tournament_history.dart';
 import '../core/constants/app_constants.dart';
 
 final tournamentProvider =
@@ -17,12 +19,14 @@ class TournamentNotifier extends StateNotifier<TournamentState?> {
   void createTournament({
     required String name,
     required List<String> playerNames,
+    Set<int> botIndexes = const {},
     required TournamentType type,
     String gameMode = GameMode.classic,
     int turnTimerSeconds = AppConstants.defaultTurnSeconds,
+    String botDifficulty = AIDifficulty.medium,
     CustomRules customRules = const CustomRules(),
   }) {
-    final groups = TournamentState.buildGroups(playerNames);
+    final groups = TournamentState.buildGroups(playerNames, botIndexes);
     state = TournamentState(
       id: const Uuid().v4(),
       name: name,
@@ -30,6 +34,7 @@ class TournamentNotifier extends StateNotifier<TournamentState?> {
       type: type,
       gameMode: gameMode,
       turnTimerSeconds: turnTimerSeconds,
+      botDifficulty: botDifficulty,
       customRules: customRules,
       status: TournamentStatus.inProgress,
     );
@@ -51,7 +56,7 @@ class TournamentNotifier extends StateNotifier<TournamentState?> {
     
     // Check if all groups are done
     if (updatedGroups.every((g) => g.isComplete)) {
-      _startFinals();
+      _startFinals(updatedGroups);
     } else {
       state = TournamentState(
         id: current.id,
@@ -60,6 +65,7 @@ class TournamentNotifier extends StateNotifier<TournamentState?> {
         type: current.type,
         gameMode: current.gameMode,
         turnTimerSeconds: current.turnTimerSeconds,
+        botDifficulty: current.botDifficulty,
         customRules: current.customRules,
         currentRound: current.currentRound,
         roundWinners: current.roundWinners,
@@ -68,22 +74,27 @@ class TournamentNotifier extends StateNotifier<TournamentState?> {
     }
   }
 
-  void _startFinals() {
+  void _startFinals(List<TournamentGroup> groups) {
     final current = state;
     if (current == null) return;
 
-    final winners = current.groups
+    // Reuse the group entry so a bot that qualifies stays a bot
+    final winners = groups
         .where((g) => g.winnerName != null)
-        .map((g) => TournamentPlayer(name: g.winnerName!))
+        .map((g) => g.players.firstWhere(
+              (p) => p.name == g.winnerName,
+              orElse: () => TournamentPlayer(name: g.winnerName!),
+            ))
         .toList();
 
     state = TournamentState(
       id: current.id,
       name: current.name,
-      groups: current.groups,
+      groups: groups,
       type: current.type,
       gameMode: current.gameMode,
       turnTimerSeconds: current.turnTimerSeconds,
+      botDifficulty: current.botDifficulty,
       customRules: current.customRules,
       currentRound: 2,
       roundWinners: winners,
@@ -103,12 +114,42 @@ class TournamentNotifier extends StateNotifier<TournamentState?> {
       type: current.type,
       gameMode: current.gameMode,
       turnTimerSeconds: current.turnTimerSeconds,
+      botDifficulty: current.botDifficulty,
       customRules: current.customRules,
       currentRound: current.currentRound,
       roundWinners: current.roundWinners,
-      champion: TournamentPlayer(name: championName),
+      champion: current.roundWinners.firstWhere(
+        (p) => p.name == championName,
+        orElse: () => TournamentPlayer(name: championName),
+      ),
       status: TournamentStatus.completed,
     );
+    TournamentHistory.add(TournamentRecord(
+      name: current.name,
+      champion: championName,
+      playerCount: current.totalPlayers,
+      finishedAt: DateTime.now(),
+    ));
+  }
+
+  /// Plays a match with no people in it instantly, and records the winner.
+  void playBotMatch({int? groupIndex}) {
+    final current = state;
+    if (current == null) return;
+    final players = groupIndex == null
+        ? current.roundWinners
+        : current.groups[groupIndex].players;
+    final end = GameEngine.playOut(GameEngine.createInitialState(
+      playerConfigs: [
+        for (final p in players) {'name': p.name, 'type': PlayerType.ai}
+      ],
+      gameMode: current.gameMode,
+      customRules: current.customRules,
+    ));
+    final winner = end.players[end.winnerId!].name;
+    groupIndex == null
+        ? completeFinals(winner)
+        : completeGroupGame(groupIndex, winner);
   }
 
   void reset() => state = null;

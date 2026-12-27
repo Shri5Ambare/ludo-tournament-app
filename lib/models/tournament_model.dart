@@ -100,6 +100,7 @@ class TournamentState {
   final TournamentType type;
   final String gameMode;
   final int turnTimerSeconds;
+  final String botDifficulty;
   int currentRound; // 1 = group stage, 2 = finals
   List<TournamentPlayer> roundWinners;
   final CustomRules customRules;
@@ -113,6 +114,7 @@ class TournamentState {
     required this.type,
     this.gameMode = GameMode.classic,
     this.turnTimerSeconds = AppConstants.defaultTurnSeconds,
+    this.botDifficulty = AIDifficulty.medium,
     this.currentRound = 1,
     this.roundWinners = const [],
     this.customRules = const CustomRules(),
@@ -128,31 +130,34 @@ class TournamentState {
   int get totalPlayers =>
       groups.fold(0, (sum, g) => sum + g.players.length);
 
-  /// Build groups from player names, filling with bots if uneven
-  static List<TournamentGroup> buildGroups(List<String> playerNames) {
-    final allPlayers = List<String>.from(playerNames);
-    final groups = <TournamentGroup>[];
-    int groupIndex = 0;
-
-    while (allPlayers.isNotEmpty) {
-      final groupPlayers = <TournamentPlayer>[];
-      for (int i = 0; i < AppConstants.playersPerGroup && allPlayers.isNotEmpty; i++) {
-        groupPlayers.add(TournamentPlayer(name: allPlayers.removeAt(0)));
+  /// Deals players evenly into groups, then fills empty seats with bots.
+  static List<TournamentGroup> buildGroups(List<String> playerNames,
+      [Set<int> botIndexes = const {}]) {
+    const size = AppConstants.playersPerGroup;
+    final groupCount = (playerNames.length / size).ceil();
+    final groups = List.generate(groupCount, (_) => <TournamentPlayer>[]);
+    final used = <String>{};
+    String unique(String name) {
+      var candidate = name;
+      for (var n = 2; !used.add(candidate); n++) {
+        candidate = '$name $n';
       }
-      // Fill remaining slots with bots
-      while (groupPlayers.length < AppConstants.playersPerGroup) {
-        groupPlayers.add(TournamentPlayer(
-          name: 'Bot ${groupIndex + 1}-${groupPlayers.length + 1}',
-          isBot: true,
-          avatarEmoji: '🤖',
-        ));
-      }
-      groups.add(TournamentGroup(
-        groupIndex: groupIndex,
-        players: groupPlayers,
-      ));
-      groupIndex++;
+      return candidate;
     }
-    return groups;
+
+    for (var i = 0; i < playerNames.length; i++) {
+      groups[i % groupCount].add(TournamentPlayer(
+          name: unique(playerNames[i]), isBot: botIndexes.contains(i)));
+    }
+    var extra = 1;
+    for (final g in groups) {
+      while (g.length < size) {
+        g.add(TournamentPlayer(name: unique('Extra bot ${extra++}'), isBot: true));
+      }
+    }
+    return [
+      for (var i = 0; i < groupCount; i++)
+        TournamentGroup(groupIndex: i, players: groups[i]),
+    ];
   }
 }

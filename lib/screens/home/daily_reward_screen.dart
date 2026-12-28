@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/profile_provider.dart';
+import '../../services/stats_service.dart';
 import '../../widgets/common/reward_ad_button.dart';
 import '../../widgets/ui/controls.dart';
 
@@ -71,6 +72,7 @@ class _DailyRewardScreenState extends ConsumerState<DailyRewardScreen> {
       _toDouble = coins;
     });
     ref.read(profileProvider.notifier).addCoins(coins);
+    ref.read(statsProvider).log('daily_gift', {'day': _claimed});
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('lastClaimDate', DateTime.now().toIso8601String().substring(0, 10));
     await prefs.setInt('loginStreak', _claimed);
@@ -108,6 +110,7 @@ class _DailyRewardScreenState extends ConsumerState<DailyRewardScreen> {
           Padding(
             padding: const EdgeInsets.only(bottom: 16),
             child: RewardAdButton(
+              place: 'streak_rescue',
               label: 'Watch an ad to keep your $_rescuable-day streak',
               onEarned: _rescue,
             ),
@@ -115,6 +118,7 @@ class _DailyRewardScreenState extends ConsumerState<DailyRewardScreen> {
         for (var i = 0; i < DailyGift.coins.length; i++) _day(i),
         if (_toDouble > 0)
           RewardAdButton(
+            place: 'gift_double',
             label: 'Watch an ad for $_toDouble more',
             onEarned: () {
               ref.read(profileProvider.notifier).addCoins(_toDouble);

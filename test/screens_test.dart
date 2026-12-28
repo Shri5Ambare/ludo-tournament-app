@@ -5,7 +5,9 @@ import 'package:ludo_tournament_app/core/ads/ad_service.dart';
 import 'package:ludo_tournament_app/core/theme/app_theme.dart';
 import 'package:ludo_tournament_app/models/game_models.dart';
 import 'package:ludo_tournament_app/models/tournament_model.dart';
+import 'package:ludo_tournament_app/providers/cup_provider.dart';
 import 'package:ludo_tournament_app/providers/game_provider.dart';
+import 'package:ludo_tournament_app/providers/missions_provider.dart';
 import 'package:ludo_tournament_app/providers/profile_provider.dart';
 import 'package:ludo_tournament_app/providers/settings_provider.dart';
 import 'package:ludo_tournament_app/core/theme/collection.dart';
@@ -13,9 +15,11 @@ import 'package:ludo_tournament_app/providers/tournament_provider.dart';
 import 'package:ludo_tournament_app/screens/game/game_lobby_screen.dart';
 import 'package:ludo_tournament_app/screens/game/game_screen.dart';
 import 'package:ludo_tournament_app/screens/game/result_screen.dart';
+import 'package:ludo_tournament_app/screens/home/cup_screen.dart';
 import 'package:ludo_tournament_app/screens/home/daily_reward_screen.dart';
 import 'package:ludo_tournament_app/screens/home/home_screen.dart';
 import 'package:ludo_tournament_app/screens/home/leaderboard_screen.dart';
+import 'package:ludo_tournament_app/screens/home/missions_screen.dart';
 import 'package:ludo_tournament_app/screens/home/collection_screen.dart';
 import 'package:ludo_tournament_app/screens/settings/privacy_screen.dart';
 import 'package:ludo_tournament_app/screens/settings/profile_screen.dart';
@@ -80,6 +84,30 @@ void main() {
       'coins': 100,
       'adCoins': 100,
     }),
+    'cup result': ResultScreen(results: {
+      'players': const [
+        {'name': 'Asmita', 'rank': 1, 'color': 2},
+        {'name': _longName, 'rank': 2, 'color': 0},
+      ],
+      'adCoins': 50,
+      'missionBonus': true,
+      'cup': CupResult(cup: Cup.all[5], round: CupRound.all[1], through: false, wonCup: false, chances: 2),
+      'missions': const [
+        MissionProgress(Mission(MissionKind.topTwo, 1, 90, 'Come first or second against 3 bots'), 1),
+        MissionProgress(Mission(MissionKind.six, 15, 60, 'Roll 15 sixes'), 9),
+      ],
+    }),
+    'cup won': ResultScreen(results: {
+      'players': const [
+        {'name': _longName, 'rank': 1, 'color': 0},
+        {'name': 'Asmita', 'rank': 2, 'color': 2},
+      ],
+      'coins': 100,
+      'adCoins': 100,
+      'cup': CupResult(cup: Cup.all[5], round: CupRound.all[3], through: true, wonCup: true, chances: 2),
+    }),
+    'missions': const MissionsScreen(),
+    'cup': const CupScreen(),
     'daily gift': const DailyRewardScreen(),
     'collection': const CollectionScreen(),
     'leaders': const LeaderboardScreen(),

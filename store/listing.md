@@ -18,6 +18,8 @@ PLAY YOUR WAY
 • Pass and play: 2 to 4 people on one phone
 • Quick game: the first to bring 2 pawns home wins
 • Master game: strict rules for experienced players
+• Weekly cup: four matches, with 10 trophies to collect
+• Three new missions every day
 
 RUN YOUR OWN TOURNAMENT
 • 5 to 16 players, people or bots

@@ -286,8 +286,8 @@ Still to do in AdMob:
 
 | Ad | Where | Limit |
 |----|-------|-------|
-| Banner | Home, Collection | – |
-| Reward video | Result, Daily gift, Collection | Only when the player chooses it. Free coins in Collection: 3 a day |
+| Banner | Home, Collection, Missions | – |
+| Reward video | Result, Daily gift, Collection, Missions, Weekly cup | Only when the player chooses it. Free coins in Collection: 3 a day. Changing a mission: once a day. Extra cup chances: 3 a day |
 
 The game itself needs no internet. While the phone is online the app keeps 3 reward videos ready (`rewardedBuffer` in `lib/core/ads/ad_config.dart`), so they can still be offered if the connection drops. Google's ads expire after about an hour, so someone who stays offline longer sees none until they reconnect.
 
@@ -297,7 +297,24 @@ In the Play Console, declare that the app contains ads and uses the advertising 
 
 ---
 
-## 7. ✅ Pre-launch Checklist
+## 7. 📊 Play statistics (Firebase)
+
+Shows how many people come back after 1, 7 and 30 days, which modes they play and which reward videos they watch. It is off until you connect a free Firebase project:
+
+1. At https://console.firebase.google.com create a project, with Google Analytics on.
+2. Add an Android app with the package name `com.ssitnexus.ludo_tournament_app`.
+3. Download `google-services.json` and put it in `android/app/`.
+4. Add the statistics section below to `assets/legal/privacy_policy.txt` and `docs/privacy-policy.html`. A test fails until both have it. Update the Data safety answers too.
+
+> We use Google's Firebase Analytics to count how the game is used: how often it is opened, which modes are played, and which videos are watched. It uses a random number for each install, not your name or your advertising ID. It stays off where the law asks for consent first, and you can turn it off under Settings.
+
+Only Google Play builds send statistics, so your own test builds never change the numbers. People in Europe aren't counted.
+
+A "remove ads" purchase isn't included: Google doesn't let developers in Nepal register to sell on Google Play ([supported locations](https://support.google.com/googleplay/android-developer/answer/9306917)).
+
+---
+
+## 8. ✅ Pre-launch Checklist
 
 - [ ] App tried on a real phone, with test ads showing
 - [ ] Signing key made and backed up (section 5)
@@ -313,7 +330,7 @@ Online, friends and leaderboard screens are hidden because they don't work yet. 
 
 ---
 
-## 8. 🛠️ Useful Commands
+## 9. 🛠️ Useful Commands
 
 ```bash
 flutter run                          # debug

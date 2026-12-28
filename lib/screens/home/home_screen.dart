@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/board_themes.dart';
+import '../../providers/cup_provider.dart';
+import '../../providers/missions_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../widgets/board/ludo_board_widget.dart';
@@ -12,15 +14,19 @@ import '../../widgets/common/ad_banner.dart';
 import '../../widgets/ui/controls.dart';
 import '../../widgets/ui/die.dart';
 import '../../widgets/ui/pawn.dart';
+import '../../widgets/ui/trophy.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
+
+  static const _crimson = Color(0xFF8E1730);
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(profileProvider);
     final board = BoardThemes.get(
         ref.watch(settingsProvider.select((s) => s.boardTheme)));
+    final cup = ref.watch(cupProvider);
     void play(String mode) => context.push('/lobby', extra: {'mode': mode});
 
     return Scaffold(
@@ -29,7 +35,7 @@ class HomeScreen extends ConsumerWidget {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           // Above the menu, so loading an ad never moves the buttons
           const AdBanner(padding: EdgeInsets.only(bottom: 12)),
-          _menu(context),
+          _menu(context, ref.watch(missionsProvider.select((m) => m.left))),
         ]),
       ),
       body: SafeArea(
@@ -88,16 +94,39 @@ class HomeScreen extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        BlockButton(
-                          onPressed: () => context.push('/tournament/setup'),
-                          color: const Color(0xFF8E1730),
-                          foreground: AppColors.cotton,
-                          padding: const EdgeInsets.fromLTRB(20, 14, 14, 14),
-                          child: const _PlayLabel(
-                            title: 'Tournament',
-                            detail: '5 to 16 players, groups and a final',
-                            trailing: Icon(Icons.emoji_events_rounded,
-                                size: 44, color: AppColors.marigold),
+                        IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(
+                                child: BlockButton(
+                                  onPressed: () => context.push('/cup'),
+                                  color: _crimson,
+                                  foreground: AppColors.cotton,
+                                  padding: const EdgeInsets.fromLTRB(14, 14, 8, 14),
+                                  child: _PlayLabel(
+                                    title: 'Weekly cup',
+                                    detail: cup.won
+                                        ? 'Won this week'
+                                        : CupRound.all[cup.round].name,
+                                    small: true,
+                                    trailing: Trophy(cup.cup, size: 44),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: BlockButton(
+                                  onPressed: () => context.push('/tournament/setup'),
+                                  color: _crimson,
+                                  foreground: AppColors.cotton,
+                                  padding: const EdgeInsets.all(14),
+                                  child: const _PlayLabel(
+                                      title: 'Tournament',
+                                      detail: '5 to 16 players'),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ]),
@@ -201,9 +230,10 @@ class HomeScreen extends ConsumerWidget {
         ),
       );
 
-  Widget _menu(BuildContext context) {
+  Widget _menu(BuildContext context, int missionsLeft) {
     const items = [
       ('Collection', Icons.grid_view_rounded, '/shop'),
+      ('Missions', Icons.flag_rounded, '/missions'),
       ('Daily gift', Icons.card_giftcard_rounded, '/daily-reward'),
       ('Record', Icons.emoji_events_rounded, '/profile'),
       if (AppConstants.onlineEnabled) ...[
@@ -221,9 +251,16 @@ class HomeScreen extends ConsumerWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(icon, color: AppColors.marigold, size: 26),
+                  Badge(
+                    isLabelVisible: route == '/missions' && missionsLeft > 0,
+                    label: Text('$missionsLeft', semanticsLabel: '$missionsLeft to do'),
+                    backgroundColor: AppColors.redPlayer,
+                    child: Icon(icon, color: AppColors.marigold, size: 26),
+                  ),
                   const SizedBox(height: 2),
                   Text(label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: AppType.body(
                           fontSize: 14, height: 1.3, fontWeight: FontWeight.w600, color: AppColors.cotton)),
                 ]),
@@ -239,7 +276,9 @@ class _PlayLabel extends StatelessWidget {
   final String title;
   final String detail;
   final Widget? trailing;
-  const _PlayLabel({required this.title, required this.detail, this.trailing});
+  final bool small;
+  const _PlayLabel(
+      {required this.title, required this.detail, this.trailing, this.small = false});
 
   @override
   Widget build(BuildContext context) => Row(children: [
@@ -247,7 +286,7 @@ class _PlayLabel extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: AppType.display(fontSize: trailing == null ? 20 : 26, height: 1.2)),
+              Text(title, style: AppType.display(fontSize: trailing == null || small ? 20 : 26, height: 1.2)),
               const SizedBox(height: 2),
               Text(detail, style: AppType.body(fontSize: 15, height: 1.25)),
             ],

@@ -74,11 +74,13 @@ class LudoBoardWidget extends ConsumerStatefulWidget {
   final GameState gameState;
   final int bottomLeftSeat;
   final bool interactive;
+  final String? boardId; // the player's own board unless given
   const LudoBoardWidget({
     super.key,
     required this.gameState,
     this.bottomLeftSeat = 0,
     this.interactive = true,
+    this.boardId,
   });
 
   @override
@@ -124,7 +126,7 @@ class _LudoBoardWidgetState extends ConsumerState<LudoBoardWidget>
 
   @override
   Widget build(BuildContext context) {
-    final theme = BoardThemes.get(
+    final theme = BoardThemes.get(widget.boardId ??
         ref.watch(settingsProvider.select((s) => s.boardTheme)));
     return AspectRatio(
       aspectRatio: 1,

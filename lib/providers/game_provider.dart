@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/game_models.dart';
 import '../game_engine/game_engine.dart';
+import '../game_engine/match_tally.dart';
 import '../ai/ai_engine.dart';
 import '../core/constants/app_constants.dart';
 import '../core/motion.dart';
@@ -25,6 +26,10 @@ class GameNotifier extends StateNotifier<GameState?> {
   Timer? _effectTimer; // landing sounds
   void Function()? _pendingStep;
 
+  /// What the people at this phone have done in the current game.
+  MatchTally get tally => _tally;
+  MatchTally _tally = const MatchTally();
+
   AudioService get _audio => _ref.read(audioServiceProvider);
   StreamSubscription? _remoteSub;
 
@@ -42,6 +47,7 @@ class GameNotifier extends StateNotifier<GameState?> {
   }) {
     _cancelTimers();
     _remoteSub?.cancel();
+    _tally = const MatchTally();
 
     final initialState = GameEngine.createInitialState(
       playerConfigs: playerConfigs,
@@ -139,6 +145,7 @@ class GameNotifier extends StateNotifier<GameState?> {
     _cancelTimers();
     final pace = Motion.paceOf(s);
     _audio.playDiceRoll(fast: pace < 1);
+    _tally += MatchTally.ofRoll(s.currentPlayer, value);
     final hasMove =
         GameEngine.getMovableTokens(s, s.currentPlayer, value).isNotEmpty;
     state = s.copyWith(isRolling: true, lastDiceValue: value);
@@ -158,6 +165,7 @@ class GameNotifier extends StateNotifier<GameState?> {
   }
 
   void _commit(GameState before, GameState after) {
+    _tally += MatchTally.ofMove(before, after);
     final motions = Motion.between(before, after);
     if (motions.isEmpty) {
       state = after;

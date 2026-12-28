@@ -8,10 +8,13 @@ import '../../core/motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/game_models.dart';
 import '../../providers/chat_provider.dart';
+import '../../providers/cup_provider.dart';
 import '../../providers/game_provider.dart';
+import '../../providers/missions_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/tournament_provider.dart';
+import '../../services/stats_service.dart';
 import '../../widgets/board/ludo_board_widget.dart';
 import '../../widgets/common/game_chat_widget.dart';
 import '../../widgets/game/player_plate.dart';
@@ -34,6 +37,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   int? get _groupIndex => widget.config['tournamentGroupIndex'] as int?;
   bool get _isFinals => widget.config['isFinals'] as bool? ?? false;
   bool get _isTournament => _groupIndex != null || _isFinals;
+  bool get _isCup => widget.config['isCup'] as bool? ?? false;
 
   @override
   void initState() {
@@ -86,11 +90,41 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     final humans = s.players.where((p) => p.type == PlayerType.human).toList();
     final counts = humans.length == 1;
     final won = counts && humans.first.index == winner.index;
+    var missions = const <MissionProgress>[];
     if (counts) {
       ref.read(profileProvider.notifier).recordGame(won: won);
+      missions = ref.read(missionsProvider.notifier).record(MatchReport(
+            tally: ref.read(gameProvider.notifier).tally,
+            place: humans.first.rank,
+            players: s.players.length,
+            gameMode: s.gameMode,
+          ));
       if (won && _isFinals) {
         ref.read(profileProvider.notifier).recordTournamentWin();
       }
+    }
+
+    final cup =
+        _isCup ? ref.read(cupProvider.notifier).finish(humans.first.rank) : null;
+
+    final stats = ref.read(statsProvider);
+    stats.log('game_finished', {
+      'kind': _isCup
+          ? 'cup'
+          : _isTournament
+              ? 'tournament'
+              : counts
+                  ? 'bots'
+                  : 'pass_and_play',
+      'mode': s.gameMode,
+      'players': s.players.length,
+      if (counts) 'place': humans.first.rank,
+    });
+    for (final m in missions.where((m) => m.done)) {
+      stats.log('mission_done', {'mission': m.mission.id});
+    }
+    if (cup != null) {
+      stats.log('cup_match', {'round': cup.round.name, 'through': cup.through ? 'yes' : 'no'});
     }
 
     // Let players see the final move before leaving the board
@@ -112,6 +146,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               ? ProfileNotifier.winCoins
               : ProfileNotifier.lossAdCoins,
       'gameConfig': widget.config,
+      'missions': missions,
+      'missionBonus': missions.any((m) => m.done) && ref.read(missionsProvider).allDone,
+      'cup': cup,
     });
   }
 
@@ -182,7 +219,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                         Padding(
                           padding: const EdgeInsets.fromLTRB(6, 14, 6, 18),
                           child: LudoBoardWidget(
-                              gameState: s, bottomLeftSeat: bottomLeft),
+                              gameState: s,
+                              bottomLeftSeat: bottomLeft,
+                              boardId: widget.config['boardId'] as String?),
                         ),
                         plates(3, 2),
                         const SizedBox(height: 14),
@@ -224,7 +263,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
   Widget _topBar(GameState s) {
     final soundOn = ref.watch(settingsProvider.select((v) => v.soundEnabled));
-    final title = _isFinals
+    final title = _isCup
+        ? widget.config['title'] as String
+        : _isFinals
         ? 'Final'
         : _groupIndex != null
             ? 'Group ${String.fromCharCode(65 + _groupIndex!)}'
@@ -335,9 +376,11 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Leave this game?'),
-        content: Text(_isTournament
-            ? "The match won't count. You can start it again from the bracket."
-            : 'This game will not be saved.'),
+        content: Text(_isCup
+            ? "This counts as a loss and uses up one of today's chances."
+            : _isTournament
+                ? "The match won't count. You can start it again from the bracket."
+                : 'This game will not be saved.'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -351,8 +394,14 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       ),
     );
     if (leave != true || !mounted || _navigated) return;
+    ref.read(statsProvider).log('game_left', {'mode': ref.read(gameProvider)?.gameMode ?? ''});
     _navigated = true;
     ref.read(gameProvider.notifier).resetGame();
-    context.go(_isTournament ? '/tournament/bracket' : '/home');
+    if (_isCup) {
+      ref.read(cupProvider.notifier).abandon();
+      context.pop(); // back to the cup
+    } else {
+      context.go(_isTournament ? '/tournament/bracket' : '/home');
+    }
   }
 }

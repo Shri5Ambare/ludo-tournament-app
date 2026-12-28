@@ -9,6 +9,7 @@ import '../../core/theme/board_themes.dart';
 import '../../core/theme/collection.dart';
 import '../../providers/profile_provider.dart';
 import '../../providers/settings_provider.dart';
+import '../../services/stats_service.dart';
 import '../../widgets/board/ludo_board_widget.dart';
 import '../../widgets/common/ad_banner.dart';
 import '../../widgets/common/reward_ad_button.dart';
@@ -89,6 +90,7 @@ class FreeCoinsOffer extends ConsumerWidget {
     final left = ref.watch(freeCoinsProvider);
     if (left == 0) return const SizedBox.shrink();
     return RewardAdButton(
+      place: 'collection',
       padding: padding,
       label: 'Watch an ad for ${FreeCoinsNotifier.coins} coins',
       detail: '$left left today',
@@ -236,7 +238,9 @@ class _PreviewSheet extends ConsumerWidget {
       ]);
     }
     return BlockButton.text('Buy for ${item.price} coins', onPressed: () {
-      if (ref.read(ownedProvider.notifier).buy(item)) use();
+      if (!ref.read(ownedProvider.notifier).buy(item)) return;
+      ref.read(statsProvider).log('item_bought', {'item': item.key, 'price': item.price});
+      use();
     });
   }
 }

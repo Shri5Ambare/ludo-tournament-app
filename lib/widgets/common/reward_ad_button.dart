@@ -3,17 +3,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/ads/ad_service.dart';
 import '../../core/theme/app_theme.dart';
+import '../../services/stats_service.dart';
 import '../ui/controls.dart';
 
 /// Offers a reward video. Hidden while no ad is available, so it never
 /// promises something that can't happen.
 class RewardAdButton extends ConsumerStatefulWidget {
+  final String place; // where it was offered, for the statistics
   final String label;
   final String? detail;
   final VoidCallback onEarned; // called only if the video was watched
   final EdgeInsets padding;
   const RewardAdButton({
     super.key,
+    required this.place,
     required this.label,
     required this.onEarned,
     this.detail,
@@ -33,7 +36,10 @@ class _RewardAdButtonState extends ConsumerState<RewardAdButton> {
     _playing = true;
     final earned = await _ads.showRewarded();
     _playing = false;
-    if (earned && mounted) widget.onEarned();
+    if (!mounted) return;
+    ref.read(statsProvider).log(
+        'reward_ad', {'place': widget.place, 'finished': earned ? 'yes' : 'no'});
+    if (earned) widget.onEarned();
   }
 
   @override

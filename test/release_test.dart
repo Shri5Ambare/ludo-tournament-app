@@ -17,7 +17,16 @@ void main() {
     final asked = RegExp(r'uses-permission android:name="android\.permission\.(\w+)"')
         .allMatches(manifest)
         .map((m) => m[1]);
-    expect(asked, unorderedEquals(['INTERNET', 'ACCESS_NETWORK_STATE', 'VIBRATE', 'WAKE_LOCK']));
+    expect(asked, unorderedEquals([
+      'INTERNET', 'ACCESS_NETWORK_STATE', 'VIBRATE', 'WAKE_LOCK',
+      'POST_NOTIFICATIONS', 'RECEIVE_BOOT_COMPLETED',
+    ]));
+  });
+
+  test('statistics are only connected once the policy mentions them', () {
+    final policy = File('assets/legal/privacy_policy.txt').readAsStringSync();
+    expect(policy.contains('Firebase Analytics'),
+        File('android/app/google-services.json').existsSync());
   });
 
   test('store listing fits the limits in the Play Console', () {

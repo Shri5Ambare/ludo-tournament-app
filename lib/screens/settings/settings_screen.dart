@@ -6,10 +6,24 @@ import '../../core/ads/ad_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/collection.dart';
 import '../../providers/settings_provider.dart';
+import '../../services/reminder_service.dart';
+import '../../services/stats_service.dart';
 import '../../widgets/ui/controls.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
+
+  static TimeOfDay _time(int minutes) =>
+      TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60);
+
+  static Future<void> _setReminder(
+      BuildContext context, SettingsNotifier set, int minutes) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (!await set.setReminder(minutes)) {
+      messenger.showSnackBar(const SnackBar(
+          content: Text("Allow notifications for Ludo Tournament in your phone's settings first.")));
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -46,6 +60,28 @@ class SettingsScreen extends ConsumerWidget {
           child: Text('Used for new games. You can still change it before each one.',
               style: AppType.body(fontSize: 15, color: AppColors.inkSoft)),
         ),
+        if (ref.read(reminderServiceProvider).isSupported) ...[
+          const SectionTitle('Daily reminder'),
+          toggle('Remind me to play', s.hasReminder,
+              () => _setReminder(context, set, s.hasReminder ? -1 : SettingsNotifier.defaultReminder)),
+          if (s.hasReminder)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                  'Every day at about ${MaterialLocalizations.of(context).formatTimeOfDay(_time(s.reminderMinutes))}',
+                  style: AppType.body(fontSize: 17)),
+              subtitle: Text('Change the time',
+                  style: AppType.body(fontSize: 15, color: AppColors.inkSoft)),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () async {
+                final t = await showTimePicker(
+                    context: context, initialTime: _time(s.reminderMinutes));
+                if (t != null && context.mounted) {
+                  await _setReminder(context, set, t.hour * 60 + t.minute);
+                }
+              },
+            ),
+        ],
         const SectionTitle('Your table'),
         ListTile(
           contentPadding: EdgeInsets.zero,
@@ -67,6 +103,12 @@ class SettingsScreen extends ConsumerWidget {
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: ads.showPrivacyOptions,
                 ),
+        ),
+        ValueListenableBuilder<bool>(
+          valueListenable: ref.read(statsProvider).available,
+          builder: (_, available, __) => available
+              ? toggle('Share anonymous play statistics', s.shareStats, set.toggleShareStats)
+              : const SizedBox.shrink(),
         ),
         ListTile(
           contentPadding: EdgeInsets.zero,

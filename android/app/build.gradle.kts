@@ -7,6 +7,12 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Play statistics need the Firebase project's file; see SETUP.md. Without it the
+// app builds and runs the same, with statistics off.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 // Your own signing key; see SETUP.md. Without it, release builds are signed with
 // the debug key, which installs on a phone but is refused by Google Play.
 val keyFile = rootProject.file("key.properties")
@@ -21,10 +27,7 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    kotlinOptions {
-        jvmTarget = "17"
+        isCoreLibraryDesugaringEnabled = true // for flutter_local_notifications
     }
 
     defaultConfig {
@@ -58,6 +61,16 @@ android {
             )
         }
     }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
 
 flutter {

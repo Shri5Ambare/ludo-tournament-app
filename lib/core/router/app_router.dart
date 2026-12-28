@@ -8,6 +8,8 @@ import '../../screens/home/splash_screen.dart';
 import '../../screens/home/leaderboard_screen.dart';
 import '../../screens/home/collection_screen.dart';
 import '../../screens/home/daily_reward_screen.dart';
+import '../../screens/home/missions_screen.dart';
+import '../../screens/home/cup_screen.dart';
 import '../../screens/game/game_lobby_screen.dart';
 import '../../screens/game/hotspot_lobby_screen.dart';
 import '../../screens/tournament/tournament_history_screen.dart';
@@ -96,6 +98,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/daily-reward',
         name: 'daily-reward',
         builder: (context, state) => const DailyRewardScreen(),
+      ),
+      GoRoute(
+        path: '/missions',
+        name: 'missions',
+        builder: (context, state) => const MissionsScreen(),
+      ),
+      GoRoute(
+        path: '/cup',
+        name: 'cup',
+        builder: (context, state) => const CupScreen(),
       ),
       GoRoute(
         path: '/tournament/history',

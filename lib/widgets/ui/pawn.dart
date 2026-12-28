@@ -21,7 +21,8 @@ class Pawn extends ConsumerWidget {
         painter: PawnPainter(
             color,
             set?.shape ??
-                PawnSet.get(ref.watch(settingsProvider.select((s) => s.pawnSet)))
+                (ref.watch(settingsProvider
+                        .select((s) => s.onTable(CollectionKind.pawns))) as PawnSet)
                     .shape),
       );
 }

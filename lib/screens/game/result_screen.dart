@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/constants/board_paths.dart';
 import '../../core/theme/app_theme.dart';
+import '../../providers/challenge_provider.dart';
 import '../../providers/cup_provider.dart';
 import '../../providers/missions_provider.dart';
 import '../../providers/profile_provider.dart';
@@ -14,6 +15,7 @@ import '../../widgets/ui/mission_row.dart';
 import '../../widgets/ui/pawn.dart';
 import '../../widgets/ui/trophy.dart';
 import '../../widgets/ui/weave.dart';
+import '../social/challenge_screen.dart';
 
 class ResultScreen extends ConsumerStatefulWidget {
   final Map<String, dynamic> results;
@@ -29,6 +31,9 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
 
   bool get _isTournament => widget.results['isTournamentGame'] as bool? ?? false;
   bool get _isFinals => widget.results['isFinals'] as bool? ?? false;
+  late final Challenge? _challenge = ref
+      .read(challengesProvider.notifier)
+      .find(widget.results['challenge'] as String?);
   CupResult? get _cup => widget.results['cup'] as CupResult?;
   List<MissionProgress> get _missions =>
       widget.results['missions'] as List<MissionProgress>? ?? const [];
@@ -91,6 +96,7 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
                     else if (winner != null)
                       _winner(winner, subtitle),
                     if (_cup != null) _cupLine(_cup!),
+                    if (_challenge != null) _headline(_challengeText(_challenge)),
                     const SizedBox(height: 20),
                     for (final p in _ranking.skip(1)) _row(p),
                     if (_coins + _adCoins > 0) _reward(),
@@ -123,8 +129,26 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
                 child: _isTournament
                     ? BlockButton.text('Back to the bracket',
                         onPressed: () => context.go('/tournament/bracket'))
+                    : _challenge != null
+                    ? Row(children: [
+                        Expanded(
+                            child: BlockButton.text('Close',
+                                color: AppColors.tableRaised,
+                                onPressed: () =>
+                                    context.canPop() ? context.pop() : context.go('/home'))),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          flex: 2,
+                          child: BlockButton.text('Send to a friend',
+                              icon: Icons.share_rounded,
+                              onPressed: () => sendChallenge(context, ref, _challenge)),
+                        ),
+                      ])
                     : _cup != null
-                    ? BlockButton.text('Back to the cup', onPressed: () => context.pop())
+                    ? BlockButton.text('Back to the cup', onPressed: () {
+                        context.go('/home');
+                        context.push('/cup');
+                      })
                     : Row(children: [
                         Expanded(
                             child: BlockButton.text('Home',
@@ -169,17 +193,34 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
       1 => '1 chance left today',
       final n => '$n chances left today',
     };
-    return Padding(
-      padding: const EdgeInsets.only(top: 18),
-      child: Text(
-          r.through
-              ? "You're through to the ${CupRound.all[next].name.toLowerCase()}"
-              : '${r.round.goal} to go through. $chances.',
-          textAlign: TextAlign.center,
-          style: AppType.body(
-              fontSize: 19, height: 1.35, fontWeight: FontWeight.w800, color: AppColors.marigold)),
-    );
+    return _headline(r.through
+        ? "You're through to the ${CupRound.all[next].name.toLowerCase()}"
+        : '${r.round.goal} to go through. $chances.');
   }
+
+  static String _challengeText(Challenge c) {
+    final mine = c.myScore ?? 0;
+    final you = 'You finished ${challengeScore(mine)} of the bot';
+    return switch (c.rival) {
+      null => '$you. Can a friend do better?',
+      (final name, final score) when mine > score =>
+        '$you. You beat $name, who was ${challengeScore(score)}.',
+      (final name, final score) when mine < score =>
+        '$you. $name was ${challengeScore(score)}.',
+      (final name, _) => '$you, level with $name.',
+    };
+  }
+
+  Widget _headline(String text) => Padding(
+        padding: const EdgeInsets.only(top: 18),
+        child: Text(text,
+            textAlign: TextAlign.center,
+            style: AppType.body(
+                fontSize: 19,
+                height: 1.35,
+                fontWeight: FontWeight.w800,
+                color: AppColors.marigold)),
+      );
 
   Widget _winner(Map p, String subtitle) => _card(
       art: Pawn(color: _color(p), size: 148),

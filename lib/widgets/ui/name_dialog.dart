@@ -1,0 +1,27 @@
+import 'package:flutter/material.dart';
+import '../../core/theme/app_theme.dart';
+
+/// Asks for the player's name. Null if they close it.
+Future<String?> askForName(BuildContext context,
+    {required String title, required String current}) {
+  final field = TextEditingController(text: current);
+  return showDialog<String>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(title),
+      content: TextField(
+        controller: field,
+        autofocus: true,
+        maxLength: 14,
+        textCapitalization: TextCapitalization.words,
+        onSubmitted: (v) => Navigator.pop(ctx, v),
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(ctx, field.text),
+            child: Text('Save name',
+                style: AppType.body(fontWeight: FontWeight.w600, color: AppColors.primary))),
+      ],
+    ),
+  );
+}

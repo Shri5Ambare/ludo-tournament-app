@@ -126,8 +126,9 @@ class _LudoBoardWidgetState extends ConsumerState<LudoBoardWidget>
 
   @override
   Widget build(BuildContext context) {
-    final theme = BoardThemes.get(widget.boardId ??
-        ref.watch(settingsProvider.select((s) => s.boardTheme)));
+    final mine = ref.watch(
+        settingsProvider.select((s) => s.onTable(CollectionKind.board))) as BoardThemeData;
+    final theme = widget.boardId == null ? mine : BoardThemes.get(widget.boardId!);
     return AspectRatio(
       aspectRatio: 1,
       child: LayoutBuilder(builder: (context, box) {

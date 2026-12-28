@@ -112,6 +112,12 @@ class SettingsScreen extends ConsumerWidget {
         ),
         ListTile(
           contentPadding: EdgeInsets.zero,
+          title: Text('How to play', style: AppType.body(fontSize: 17)),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => context.push('/how-to-play'),
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
           title: Text('Privacy policy', style: AppType.body(fontSize: 17)),
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () => context.push('/privacy'),

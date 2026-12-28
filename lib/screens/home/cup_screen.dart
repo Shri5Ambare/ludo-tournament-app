@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/cup_provider.dart';
 import '../../providers/profile_provider.dart';
+import '../../providers/saved_game_provider.dart';
 import '../../widgets/common/reward_ad_button.dart';
 import '../../widgets/ui/controls.dart';
 import '../../widgets/ui/trophy.dart';
 import '../../widgets/ui/weave.dart';
+import '../game/open_match.dart';
 
 class CupScreen extends ConsumerWidget {
   const CupScreen({super.key});
@@ -19,17 +20,17 @@ class CupScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(cupProvider);
     final notifier = ref.read(cupProvider.notifier);
-    void play() {
-      final match = notifier.start(name: ref.read(profileProvider).name);
-      if (match != null) context.push('/game', extra: match);
-    }
+    final unfinished = ref.watch(savedGameProvider)?.key == notifier.matchKey;
+    void play() => openMatch(
+        context, ref, () => notifier.start(name: ref.read(profileProvider).name),
+        key: notifier.matchKey);
 
     return PageFrame(
       title: 'Weekly cup',
       bottom: s.won
           ? null
           : Column(mainAxisSize: MainAxisSize.min, children: [
-              if (s.canEarnChance)
+              if (s.canEarnChance && !unfinished)
                 RewardAdButton(
                   place: 'cup_chance',
                   padding: const EdgeInsets.only(bottom: 12),
@@ -37,10 +38,12 @@ class CupScreen extends ConsumerWidget {
                   onEarned: notifier.earnChance,
                 ),
               BlockButton.text(
-                  s.chances == 0
+                  unfinished
+                      ? 'Continue the ${CupRound.all[s.round].name.toLowerCase()}'
+                      : s.chances == 0
                       ? 'New chances tomorrow'
                       : 'Play the ${CupRound.all[s.round].name.toLowerCase()}',
-                  onPressed: s.chances == 0 ? null : play),
+                  onPressed: s.chances == 0 && !unfinished ? null : play),
             ]),
       child: ListView(padding: const EdgeInsets.fromLTRB(20, 20, 20, 32), children: [
         _banner(s, notifier.daysLeft),

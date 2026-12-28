@@ -3,7 +3,7 @@ Last updated: 28 December 2026
 Ludo Tournament is made by SSiT Nexus, Kathmandu, Nepal. This policy explains what happens to information when you play.
 # What we collect
 We don't ask you to make an account, and we don't collect information about you ourselves.
-Your name in the game, your coins, your results and your settings are saved only on your phone. They are never sent to us. Uninstalling the app deletes them.
+Your name in the game, your coins, your results and your settings are saved only on your phone. They are never sent to us. Uninstalling the app deletes them. If you send a friend a challenge, the message contains your name in the game and your score, and it goes only where you send it.
 # Ads
 The app shows ads from Google AdMob, which keeps the game free. To show, measure and protect ads, Google's advertising software automatically collects and shares:
 - your IP address, which can be used to estimate your general location

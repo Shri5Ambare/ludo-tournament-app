@@ -5,6 +5,10 @@ class AppConstants {
   /// works. Turning this on also starts Supabase.
   static const bool onlineEnabled = false;
 
+  /// Opens once the app is on Google Play.
+  static const String storeLink =
+      'https://play.google.com/store/apps/details?id=com.ssitnexus.ludo_tournament_app';
+
   // Game Board
   static const int boardSize = 15;
   static const int totalCells = 52;

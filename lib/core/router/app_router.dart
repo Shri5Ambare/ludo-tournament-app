@@ -22,6 +22,8 @@ import '../../screens/online/online_lobby_screen.dart';
 import '../../screens/settings/settings_screen.dart';
 import '../../screens/settings/privacy_screen.dart';
 import '../../screens/settings/profile_screen.dart';
+import '../../screens/settings/how_to_play_screen.dart';
+import '../../screens/social/challenge_screen.dart';
 import '../../screens/social/friends_screen.dart';
 import '../../screens/social/spectator_screen.dart';
 
@@ -103,6 +105,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/missions',
         name: 'missions',
         builder: (context, state) => const MissionsScreen(),
+      ),
+      GoRoute(
+        path: '/challenge',
+        name: 'challenge',
+        builder: (context, state) => const ChallengeScreen(),
+      ),
+      GoRoute(
+        path: '/how-to-play',
+        name: 'how-to-play',
+        builder: (context, state) => const HowToPlayScreen(),
       ),
       GoRoute(
         path: '/cup',

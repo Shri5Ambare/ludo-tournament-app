@@ -20,6 +20,7 @@ class AppSettings {
   final bool fastBots;
   final String pawnSet;
   final String dieStyle;
+  final Map<CollectionKind, String> trials; // items borrowed for one game
   final bool shareStats;
   final int reminderMinutes; // after midnight; -1 when there is no reminder
 
@@ -32,11 +33,20 @@ class AppSettings {
     this.fastBots = false,
     this.pawnSet = '',
     this.dieStyle = '',
+    this.trials = const {},
     this.shareStats = true,
     this.reminderMinutes = -1,
   });
 
   bool get hasReminder => reminderMinutes >= 0;
+
+  /// What is on the table: a borrowed item, or else the one in use.
+  Collectible onTable(CollectionKind kind) => switch ((kind, trials[kind])) {
+        (_, null) => inUse(kind),
+        (CollectionKind.board, final id?) => BoardThemes.get(id),
+        (CollectionKind.pawns, final id?) => PawnSet.get(id),
+        (CollectionKind.die, final id?) => DieStyle.get(id),
+      };
 
   /// The item of each kind now in use. Unknown ids fall back to the free one.
   Collectible inUse(CollectionKind kind) => switch (kind) {
@@ -54,6 +64,7 @@ class AppSettings {
     bool? fastBots,
     String? pawnSet,
     String? dieStyle,
+    Map<CollectionKind, String>? trials,
     bool? shareStats,
     int? reminderMinutes,
   }) {
@@ -66,6 +77,7 @@ class AppSettings {
       fastBots: fastBots ?? this.fastBots,
       pawnSet: pawnSet ?? this.pawnSet,
       dieStyle: dieStyle ?? this.dieStyle,
+      trials: trials ?? this.trials,
       shareStats: shareStats ?? this.shareStats,
       reminderMinutes: reminderMinutes ?? this.reminderMinutes,
     );
@@ -105,6 +117,10 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
       fastBots: prefs.getBool('fastBots') ?? false,
       pawnSet: prefs.getString('pawnSet') ?? '',
       dieStyle: prefs.getString('dieStyle') ?? '',
+      trials: {
+        for (final t in prefs.getStringList('trials') ?? const <String>[])
+          CollectionKind.values.byName(t.split(':')[0]): t.split(':')[1]
+      },
       shareStats: prefs.getBool('shareStats') ?? true,
       reminderMinutes: prefs.getInt('reminderMinutes') ?? -1,
     );
@@ -115,8 +131,32 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
     }
   }
 
+  Future<void> _setTrials(Map<CollectionKind, String> trials) async {
+    state = state.copyWith(trials: trials);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(
+        'trials', [for (final t in trials.entries) '${t.key.name}:${t.value}']);
+  }
+
+  /// Lends the player an item they don't own, for their next game.
+  Future<void> tryOut(Collectible item) =>
+      _setTrials({...state.trials, item.kind: item.id});
+
+  /// Takes borrowed items back after a game. A cup has its own board, so a
+  /// borrowed board waits for a game where it can be seen.
+  Future<void> endTrials({required bool boardWasShown}) async {
+    if (state.trials.isEmpty) return;
+    await _setTrials({
+      if (!boardWasShown && state.trials.containsKey(CollectionKind.board))
+        CollectionKind.board: state.trials[CollectionKind.board]!,
+    });
+  }
+
   /// Puts something from the collection on the table.
   Future<void> use(Collectible item) async {
+    if (state.trials.containsKey(item.kind)) {
+      await _setTrials({...state.trials}..remove(item.kind));
+    }
     if (item.kind == CollectionKind.board) return setBoardTheme(item.id);
     final pawns = item.kind == CollectionKind.pawns;
     state = pawns

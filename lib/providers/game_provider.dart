@@ -2,12 +2,14 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/game_models.dart';
+import '../game_engine/challenge.dart';
 import '../game_engine/game_engine.dart';
 import '../game_engine/match_tally.dart';
 import '../ai/ai_engine.dart';
 import '../core/constants/app_constants.dart';
 import '../core/motion.dart';
 import '../services/audio_service.dart';
+import 'saved_game_provider.dart';
 import '../services/supabase_service.dart';
 
 // ─────────────────────────────────────────────
@@ -30,6 +32,11 @@ class GameNotifier extends StateNotifier<GameState?> {
   MatchTally get tally => _tally;
   MatchTally _tally = const MatchTally();
 
+  Map<String, dynamic>? _config; // set for games that can be continued later
+  ChallengeDice? _dice; // a challenge's fixed dice
+  List<int> _rolls = const [];
+  bool _paused = false;
+
   AudioService get _audio => _ref.read(audioServiceProvider);
   StreamSubscription? _remoteSub;
 
@@ -44,10 +51,16 @@ class GameNotifier extends StateNotifier<GameState?> {
     bool isOnline = false,
     bool fastBots = false,
     String? roomId,
+    int? challengeSeed,
+    Map<String, dynamic>? config,
   }) {
     _cancelTimers();
     _remoteSub?.cancel();
     _tally = const MatchTally();
+    _config = isOnline ? null : config;
+    _dice = challengeSeed == null ? null : ChallengeDice(challengeSeed);
+    _rolls = List.filled(playerConfigs.length, 0);
+    _paused = false;
 
     final initialState = GameEngine.createInitialState(
       playerConfigs: playerConfigs,
@@ -65,8 +78,55 @@ class GameNotifier extends StateNotifier<GameState?> {
       _remoteSub = _ref.read(supabaseServiceProvider).gameEvents.listen(_handleRemoteEvent);
     }
 
+    _save();
     _startTurnTimer();
     _triggerAIIfNeeded();
+  }
+
+  /// Carries on with a saved game.
+  void restore(SavedGame saved, {bool fastBots = false}) {
+    _cancelTimers();
+    _remoteSub?.cancel();
+    _tally = saved.tally;
+    _config = saved.config;
+    final seed = saved.config['challengeSeed'] as int?;
+    _dice = seed == null ? null : ChallengeDice(seed);
+    _rolls = [...saved.rolls];
+    _paused = false;
+    state = saved.game.copyWith(fastBots: fastBots);
+    _startTurnTimer();
+    _triggerAIIfNeeded();
+  }
+
+  void _save() {
+    final s = state, config = _config;
+    if (s == null || config == null) return;
+    _ref.read(savedGameProvider.notifier).save(
+        SavedGame(config: config, game: s, tally: _tally, rolls: [..._rolls]));
+  }
+
+  /// Stops the clock and the bots while nobody is looking at the game.
+  void pause() {
+    final s = state;
+    if (s == null || s.isOnline || _paused) return;
+    _settle();
+    _paused = true;
+    _cancelTimers();
+  }
+
+  void resume() {
+    if (!_paused) return;
+    _paused = false;
+    if (state == null || state!.isFinished) return;
+    _startTurnTimer();
+    _triggerAIIfNeeded();
+  }
+
+  /// The next roll of the player on turn.
+  int _nextRoll() {
+    final dice = _dice;
+    final player = state!.currentPlayerIndex;
+    return dice == null ? GameEngine.rollDice() : dice.roll(player, _rolls[player]++);
   }
 
   void _handleRemoteEvent(GameEvent event) {
@@ -88,10 +148,10 @@ class GameNotifier extends StateNotifier<GameState?> {
   /// Roll the die for the player on this device.
   void rollDice() {
     final s = state;
-    if (s == null || s.isBusy || s.hasRolled) return;
+    if (s == null || s.isBusy || s.hasRolled || _paused) return;
     if (s.phase != GamePhase.rolling || s.currentPlayer.isAI) return;
 
-    final value = GameEngine.rollDice();
+    final value = _nextRoll();
     if (s.isOnline) {
       _ref.read(supabaseServiceProvider).broadcastEvent(GameEvent(
         type: 'roll_dice',
@@ -105,7 +165,7 @@ class GameNotifier extends StateNotifier<GameState?> {
   /// Move the pawn the player tapped.
   void selectToken(int tokenId) {
     final s = state;
-    if (s == null || s.isBusy || s.phase != GamePhase.moving) return;
+    if (s == null || s.isBusy || _paused || s.phase != GamePhase.moving) return;
     if (!s.movableTokenIds.contains(tokenId) || s.currentPlayer.isAI) return;
 
     if (s.isOnline) {
@@ -199,10 +259,12 @@ class GameNotifier extends StateNotifier<GameState?> {
     if (s == null) return;
     if (s.isFinished) {
       _cancelTimers();
+      if (_config != null) _ref.read(savedGameProvider.notifier).clear();
       _audio.playWin();
       return;
     }
     state = s.copyWith(remainingTurnSeconds: s.turnTimeSeconds);
+    _save();
     _startTurnTimer();
     _triggerAIIfNeeded();
   }
@@ -227,6 +289,7 @@ class GameNotifier extends StateNotifier<GameState?> {
 
   void _startTurnTimer() {
     _turnTimer?.cancel();
+    if (_paused) return;
     _turnTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       final s = state;
       if (s == null || s.isFinished) {
@@ -237,7 +300,7 @@ class GameNotifier extends StateNotifier<GameState?> {
         // Out of time: play on the player's behalf
         timer.cancel();
         if (!s.hasRolled) {
-          _beginRoll(GameEngine.rollDice());
+          _beginRoll(_nextRoll());
         } else if (s.movableTokenIds.isNotEmpty) {
           _move(s.movableTokenIds.first);
         }
@@ -247,13 +310,13 @@ class GameNotifier extends StateNotifier<GameState?> {
 
   void _triggerAIIfNeeded() {
     final s = state;
-    if (s == null || s.isFinished || !s.currentPlayer.isAI) return;
+    if (s == null || s.isFinished || _paused || !s.currentPlayer.isAI) return;
     _aiTimer?.cancel();
     _aiTimer = Timer(Motion.botThinks * Motion.paceOf(s), () {
       final s = state;
       if (s == null || s.isFinished || !s.currentPlayer.isAI) return;
       if (!s.hasRolled) {
-        _beginRoll(GameEngine.rollDice());
+        _beginRoll(_nextRoll());
       } else if (s.movableTokenIds.isNotEmpty) {
         _move(AIEngine.chooseToken(
           player: s.currentPlayer,

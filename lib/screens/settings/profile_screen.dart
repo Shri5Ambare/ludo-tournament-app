@@ -6,6 +6,7 @@ import '../../core/theme/app_theme.dart';
 import '../../providers/cup_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../widgets/ui/controls.dart';
+import '../../widgets/ui/name_dialog.dart';
 import '../../widgets/ui/pawn.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -87,26 +88,7 @@ class ProfileScreen extends ConsumerWidget {
   }
 
   Future<void> _rename(BuildContext context, WidgetRef ref, String current) async {
-    final field = TextEditingController(text: current);
-    final name = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Your name'),
-        content: TextField(
-          controller: field,
-          autofocus: true,
-          maxLength: 14,
-          textCapitalization: TextCapitalization.words,
-          onSubmitted: (v) => Navigator.pop(ctx, v),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx, field.text),
-              child: Text('Save name',
-                  style: AppType.body(fontWeight: FontWeight.w600, color: AppColors.primary))),
-        ],
-      ),
-    );
+    final name = await askForName(context, title: 'Your name', current: current);
     if (name != null) ref.read(profileProvider.notifier).rename(name);
   }
 }

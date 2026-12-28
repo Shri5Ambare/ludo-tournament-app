@@ -108,6 +108,8 @@ class _ItemTile extends ConsumerWidget {
     final mine = ref.watch(ownedProvider).contains(item.key);
     final inUse =
         ref.watch(settingsProvider.select((s) => s.inUse(item.kind))).key == item.key;
+    final borrowed =
+        ref.watch(settingsProvider.select((s) => s.trials[item.kind])) == item.id;
     return Semantics(
       button: true,
       child: InkWell(
@@ -121,7 +123,13 @@ class _ItemTile extends ConsumerWidget {
               overflow: TextOverflow.ellipsis,
               style: AppType.display(fontSize: 19)),
           const SizedBox(height: 4),
-          if (inUse || mine)
+          if (borrowed)
+            Text('For your next game',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppType.body(
+                    fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.primary))
+          else if (inUse || mine)
             Row(children: [
               Icon(inUse ? Icons.check_circle_rounded : Icons.check_rounded,
                   size: 20, color: AppColors.success),
@@ -228,20 +236,42 @@ class _PreviewSheet extends ConsumerWidget {
 
     if (inUse) return BlockButton.text('In use', onPressed: null);
     if (mine) return BlockButton.text('Use this', onPressed: use);
+    final borrowed = ref.watch(settingsProvider).trials[item.kind] == item.id;
+    final tryIt = borrowed
+        ? Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text('On your table for your next game',
+                textAlign: TextAlign.center,
+                style: AppType.body(
+                    fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.primary)),
+          )
+        : RewardAdButton(
+            place: 'try_item',
+            label: 'Watch an ad to try it',
+            detail: 'Yours for one game',
+            onEarned: () {
+              ref.read(statsProvider).log('item_tried', {'item': item.key});
+              ref.read(settingsProvider.notifier).tryOut(item);
+            },
+          );
     final short = item.price - coins;
     if (short > 0) {
       return Column(children: [
         Text('You have $coins of ${item.price} coins. Win games or open the daily gift to get $short more.',
             textAlign: TextAlign.center,
             style: AppType.body(fontSize: 16, color: AppColors.inkSoft)),
+        tryIt,
         const FreeCoinsOffer(padding: EdgeInsets.only(top: 12)),
       ]);
     }
-    return BlockButton.text('Buy for ${item.price} coins', onPressed: () {
-      if (!ref.read(ownedProvider.notifier).buy(item)) return;
-      ref.read(statsProvider).log('item_bought', {'item': item.key, 'price': item.price});
-      use();
-    });
+    return Column(children: [
+      BlockButton.text('Buy for ${item.price} coins', onPressed: () {
+        if (!ref.read(ownedProvider.notifier).buy(item)) return;
+        ref.read(statsProvider).log('item_bought', {'item': item.key, 'price': item.price});
+        use();
+      }),
+      tryIt,
+    ]);
   }
 }
 

@@ -12,7 +12,8 @@ final profileProvider = StateNotifierProvider<ProfileNotifier, PlayerProfile>(
 class ProfileNotifier extends StateNotifier<PlayerProfile> {
   static const String _key = 'me';
   static const int winCoins = 100;
-  static const int lossAdCoins = 50;
+  static const int lossAdCoins = 100;
+  static const String noName = 'You'; // until the player picks one
 
   ProfileNotifier() : super(_load());
 
@@ -22,7 +23,7 @@ class ProfileNotifier extends StateNotifier<PlayerProfile> {
           : null;
 
   static PlayerProfile _load() =>
-      _box?.get(_key) ?? PlayerProfile(name: 'You', coins: 200);
+      _box?.get(_key) ?? PlayerProfile(name: noName, coins: 200);
 
   void _change(void Function(PlayerProfile p) edit) {
     final s = state;
@@ -92,7 +93,7 @@ final freeCoinsProvider =
 /// Holds how many free-coin ads are left today.
 class FreeCoinsNotifier extends StateNotifier<int> {
   static const int perDay = 3;
-  static const int coins = 50;
+  static const int coins = 100;
   static const String _key = 'freeCoins';
   final Ref _ref;
   final DateTime Function() _now;

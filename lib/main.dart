@@ -12,6 +12,7 @@ import 'core/router/app_router.dart';
 import 'models/player_profile.dart';
 import 'models/tournament_model.dart';
 import 'providers/cup_provider.dart';
+import 'providers/daily_gift_provider.dart';
 import 'providers/missions_provider.dart';
 import 'providers/profile_provider.dart';
 import 'services/stats_service.dart';
@@ -58,6 +59,7 @@ void main() async {
     container.read(missionsProvider.notifier).refresh();
     container.read(cupProvider.notifier).refresh();
     container.read(freeCoinsProvider.notifier).refresh();
+    container.read(giftWaitingProvider.notifier).refresh();
   });
   runApp(
     UncontrolledProviderScope(

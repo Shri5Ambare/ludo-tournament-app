@@ -21,9 +21,11 @@ import 'package:ludo_tournament_app/screens/home/home_screen.dart';
 import 'package:ludo_tournament_app/screens/home/leaderboard_screen.dart';
 import 'package:ludo_tournament_app/screens/home/missions_screen.dart';
 import 'package:ludo_tournament_app/screens/home/collection_screen.dart';
+import 'package:ludo_tournament_app/screens/settings/how_to_play_screen.dart';
 import 'package:ludo_tournament_app/screens/settings/privacy_screen.dart';
 import 'package:ludo_tournament_app/screens/settings/profile_screen.dart';
 import 'package:ludo_tournament_app/screens/settings/settings_screen.dart';
+import 'package:ludo_tournament_app/screens/social/challenge_screen.dart';
 import 'package:ludo_tournament_app/screens/tournament/tournament_bracket_screen.dart';
 import 'package:ludo_tournament_app/screens/tournament/tournament_history_screen.dart';
 import 'package:ludo_tournament_app/screens/tournament/tournament_setup_screen.dart';
@@ -89,7 +91,7 @@ void main() {
         {'name': 'Asmita', 'rank': 1, 'color': 2},
         {'name': _longName, 'rank': 2, 'color': 0},
       ],
-      'adCoins': 50,
+      'adCoins': 100,
       'missionBonus': true,
       'cup': CupResult(cup: Cup.all[5], round: CupRound.all[1], through: false, wonCup: false, chances: 2),
       'missions': const [
@@ -107,6 +109,8 @@ void main() {
       'cup': CupResult(cup: Cup.all[5], round: CupRound.all[3], through: true, wonCup: true, chances: 2),
     }),
     'missions': const MissionsScreen(),
+    'challenge': const ChallengeScreen(),
+    'how to play': const HowToPlayScreen(),
     'cup': const CupScreen(),
     'daily gift': const DailyRewardScreen(),
     'collection': const CollectionScreen(),
@@ -260,11 +264,9 @@ void main() {
       expect(find.textContaining('to get 100 more'), findsOneWidget);
 
       // The offer in the preview updates it on the spot
-      final offer = find.text('Watch an ad for 50 coins').last;
+      final offer = find.text('Watch an ad for 100 coins').last;
       await tester.ensureVisible(offer);
       await tester.tap(offer);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Watch an ad for 50 coins').last);
       await tester.pumpAndSettle();
       expect(container.read(profileProvider).coins, 300);
       await tester.ensureVisible(find.text('Buy for 300 coins'));
@@ -307,9 +309,9 @@ void main() {
           {'name': 'You', 'rank': 2, 'color': 0},
         ],
         'coins': 0,
-        'adCoins': 50,
+        'adCoins': 100,
       }));
-      final offer = find.text('Watch an ad for 50 coins');
+      final offer = find.text('Watch an ad for 100 coins');
       ads.watchToTheEnd = false;
       await tester.tap(offer);
       await tester.pump();
@@ -319,28 +321,28 @@ void main() {
       await tester.tap(offer);
       await tester.pump();
       await tester.pump();
-      expect(coins(), 250);
+      expect(coins(), 300);
       expect(offer, findsNothing);
       await close(tester);
     });
 
     testWidgets('no offer appears when no ad is available', (tester) async {
       await open(tester, const CollectionScreen());
-      expect(find.text('Watch an ad for 50 coins'), findsOneWidget);
+      expect(find.text('Watch an ad for 100 coins'), findsOneWidget);
       ads.rewardedReady.value = false;
       await tester.pump();
-      expect(find.text('Watch an ad for 50 coins'), findsNothing);
+      expect(find.text('Watch an ad for 100 coins'), findsNothing);
     });
 
     testWidgets('free coins run out after three a day', (tester) async {
       await open(tester, const CollectionScreen());
       for (var i = 0; i < 3; i++) {
-        await tester.tap(find.text('Watch an ad for 50 coins'));
+        await tester.tap(find.text('Watch an ad for 100 coins'));
         await tester.pump();
         await tester.pump();
       }
-      expect(coins(), 350);
-      expect(find.text('Watch an ad for 50 coins'), findsNothing);
+      expect(coins(), 500);
+      expect(find.text('Watch an ad for 100 coins'), findsNothing);
     });
 
     testWidgets('a missed day can be rescued, and the gift doubled', (tester) async {

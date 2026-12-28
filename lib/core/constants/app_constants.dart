@@ -1,6 +1,10 @@
 // lib/core/constants/app_constants.dart
 
 class AppConstants {
+  /// Online, friends and leaderboard screens stay hidden until online play
+  /// works. Turning this on also starts Supabase.
+  static const bool onlineEnabled = false;
+
   // Game Board
   static const int boardSize = 15;
   static const int totalCells = 52;

@@ -42,12 +42,9 @@ dependencies:
   web_socket_channel: ^2.4.0
   shelf: ^1.4.1
   shelf_web_socket: ^1.0.4
-  network_info_plus: ^4.1.0
   qr_flutter: ^4.1.0
-  mobile_scanner: ^3.5.6
 
-  # Connectivity
-  connectivity_plus: ^5.0.2
+  # Shake to roll
   shake: ^3.0.0
 
   # Ads (AdMob)
@@ -70,6 +67,7 @@ flutter:
   assets:
     - assets/images/
     - assets/audio/
+    - assets/legal/
     - assets/fonts/yatraone-OFL.txt
     - assets/fonts/mukta-OFL.txt
 

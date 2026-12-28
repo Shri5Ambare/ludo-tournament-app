@@ -27,6 +27,7 @@ class AdService {
   bool _isLoading = false;
 
   RewardedAd? _rewarded;
+  DateTime? _rewardedLoadedAt;
   bool _isLoadingRewarded = false;
 
   /// Whether a reward video can be offered right now.
@@ -81,7 +82,14 @@ class AdService {
   }
 
   void _preloadRewarded() {
-    if (!isReady.value || _isLoadingRewarded || _rewarded != null) return;
+    if (!isReady.value || _isLoadingRewarded) return;
+    final loadedAt = _rewardedLoadedAt;
+    if (_rewarded != null && loadedAt != null) {
+      if (DateTime.now().difference(loadedAt) < _maxAdAge) return;
+      _rewarded!.dispose();
+      _rewarded = null;
+      rewardedReady.value = false;
+    }
     _isLoadingRewarded = true;
     RewardedAd.load(
       adUnitId: AdConfig.rewardedId,
@@ -90,6 +98,7 @@ class AdService {
         onAdLoaded: (ad) {
           _isLoadingRewarded = false;
           _rewarded = ad;
+          _rewardedLoadedAt = DateTime.now();
           rewardedReady.value = true;
         },
         onAdFailedToLoad: (error) {
@@ -116,6 +125,8 @@ class AdService {
     }
 
     ad.fullScreenContentCallback = FullScreenContentCallback(
+      // Someone who just chose to watch an ad shouldn't get a forced one next
+      onAdShowedFullScreenContent: (_) => _policy.onAdShown(),
       onAdDismissedFullScreenContent: finish,
       onAdFailedToShowFullScreenContent: (ad, _) => finish(ad),
     );

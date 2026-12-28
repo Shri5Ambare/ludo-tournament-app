@@ -37,6 +37,7 @@ class GameNotifier extends StateNotifier<GameState?> {
     int turnTimerSeconds = AppConstants.defaultTurnSeconds,
     CustomRules customRules = const CustomRules(),
     bool isOnline = false,
+    bool fastBots = false,
     String? roomId,
   }) {
     _cancelTimers();
@@ -49,6 +50,7 @@ class GameNotifier extends StateNotifier<GameState?> {
       customRules: customRules,
     ).copyWith(
       isOnline: isOnline,
+      fastBots: fastBots,
       roomId: roomId,
     );
     state = initialState;
@@ -116,6 +118,17 @@ class GameNotifier extends StateNotifier<GameState?> {
     state = null;
   }
 
+  void setFastBots(bool fast) => state = state?.copyWith(fastBots: fast);
+
+  /// Once only bots are left, settles their places straight away.
+  void skipToResult() {
+    final s = state;
+    if (s == null || !s.onlyBotsLeft) return;
+    _cancelTimers();
+    state = GameEngine.playOut(s).copyWith(isRolling: false, isMoving: false);
+    _nextStep();
+  }
+
   // ── Turn pacing ───────────────────────────────────────────────────────────
   // Each step shows on the board before the next one starts:
   // die tumbles -> value can be read -> pawns hop -> next turn.
@@ -124,11 +137,14 @@ class GameNotifier extends StateNotifier<GameState?> {
     final s = state;
     if (s == null) return;
     _cancelTimers();
-    _audio.playDiceRoll();
+    final pace = Motion.paceOf(s);
+    _audio.playDiceRoll(fast: pace < 1);
     final hasMove =
         GameEngine.getMovableTokens(s, s.currentPlayer, value).isNotEmpty;
     state = s.copyWith(isRolling: true, lastDiceValue: value);
-    _after(Motion.roll + (hasMove ? Motion.readRoll : Motion.readNoMove), () {
+    _after(
+        (Motion.roll + (hasMove ? Motion.readRoll : Motion.readNoMove)) * pace,
+        () {
       final rolled = state!.copyWith(isRolling: false);
       _commit(rolled, GameEngine.applyDiceRoll(rolled, value));
     });
@@ -149,7 +165,9 @@ class GameNotifier extends StateNotifier<GameState?> {
       return;
     }
     final hops = motions.where((m) => m.hops);
-    if (hops.isNotEmpty) _audio.playHops(hops.first.steps.length - 1);
+    if (hops.isNotEmpty) {
+      _audio.playHops(hops.first.steps.length - 1, fast: hops.first.pace < 1);
+    }
     state = after.copyWith(isMoving: true);
     final landing = hops.isEmpty ? Duration.zero : hops.first.length;
     _effectTimer = Timer(landing, () {
@@ -223,7 +241,7 @@ class GameNotifier extends StateNotifier<GameState?> {
     final s = state;
     if (s == null || s.isFinished || !s.currentPlayer.isAI) return;
     _aiTimer?.cancel();
-    _aiTimer = Timer(Motion.botThinks, () {
+    _aiTimer = Timer(Motion.botThinks * Motion.paceOf(s), () {
       final s = state;
       if (s == null || s.isFinished || !s.currentPlayer.isAI) return;
       if (!s.hasRolled) {

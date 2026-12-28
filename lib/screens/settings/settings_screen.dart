@@ -29,6 +29,12 @@ class SettingsScreen extends ConsumerWidget {
         const SectionTitle('Sound and feel'),
         toggle('Sound effects', s.soundEnabled, set.toggleSound),
         toggle('Vibration', s.vibrationEnabled, set.toggleVibration),
+        const SectionTitle('Bot speed'),
+        ChoiceBar(
+          options: const [(false, 'Normal'), (true, 'Fast')],
+          value: s.fastBots,
+          onChanged: set.setFastBots,
+        ),
         const SectionTitle('Time for each turn'),
         ChoiceBar(
           options: const [(15, '15 s'), (30, '30 s'), (45, '45 s'), (60, '60 s')],
@@ -59,6 +65,12 @@ class SettingsScreen extends ConsumerWidget {
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: ads.showPrivacyOptions,
                 ),
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text('Privacy policy', style: AppType.body(fontSize: 17)),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => context.push('/privacy'),
         ),
         const SizedBox(height: 32),
         Text('Ludo Tournament 1.0.0\nMade in Kathmandu by SSiT Nexus',

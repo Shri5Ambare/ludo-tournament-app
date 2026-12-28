@@ -6,6 +6,8 @@ import '../../core/theme/board_themes.dart';
 import '../../providers/profile_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../widgets/board/ludo_board_widget.dart';
+import '../../widgets/common/ad_banner.dart';
+import '../../widgets/common/reward_ad_button.dart';
 import '../../widgets/ui/controls.dart';
 
 /// Boards to play on, bought with coins won in games.
@@ -18,6 +20,7 @@ class ShopScreen extends ConsumerWidget {
     return PageFrame(
       title: 'Boards',
       actions: [CoinCount(coins), const SizedBox(width: 20)],
+      bottom: const AdBanner(),
       child: LayoutBuilder(builder: (context, box) {
         const gap = 16.0, edge = 20.0;
         final columns = (box.maxWidth / 240).ceil();
@@ -25,14 +28,33 @@ class ShopScreen extends ConsumerWidget {
             (box.maxWidth - edge * 2 - gap * (columns - 1)) / columns;
         return SingleChildScrollView(
           padding: const EdgeInsets.all(edge),
-          child: Wrap(spacing: gap, runSpacing: 24, children: [
+          child: Column(children: [
+            const _FreeCoins(),
+            Wrap(spacing: gap, runSpacing: 24, children: [
             for (final id in BoardThemes.all)
               SizedBox(
                   width: width.floorToDouble(),
                   child: _BoardTile(board: BoardThemes.get(id))),
+            ]),
           ]),
         );
       }),
+    );
+  }
+}
+
+class _FreeCoins extends ConsumerWidget {
+  const _FreeCoins();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final left = ref.watch(freeCoinsProvider);
+    if (left == 0) return const SizedBox.shrink();
+    return RewardAdButton(
+      padding: const EdgeInsets.only(bottom: 20),
+      label: 'Watch an ad for ${FreeCoinsNotifier.coins} coins',
+      detail: '$left left today',
+      onEarned: ref.read(freeCoinsProvider.notifier).claim,
     );
   }
 }

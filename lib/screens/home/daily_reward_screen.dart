@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/profile_provider.dart';
+import '../../widgets/common/reward_ad_button.dart';
 import '../../widgets/ui/controls.dart';
 
 /// Works out which gift is due. Missing a day starts the week again.
@@ -19,6 +20,12 @@ class DailyGift {
     if (gap == 0) return streak;
     return gap == 1 && streak < coins.length ? streak : 0;
   }
+
+  /// A streak that can still be rescued: exactly one day was missed.
+  static int rescuable(int streak, DateTime? last, DateTime now) {
+    if (last == null || streak >= coins.length) return 0;
+    return dayOf(now).difference(dayOf(last)).inDays == 2 ? streak : 0;
+  }
 }
 
 class DailyRewardScreen extends ConsumerStatefulWidget {
@@ -31,6 +38,8 @@ class _DailyRewardScreenState extends ConsumerState<DailyRewardScreen> {
   int _claimed = 0;
   bool _openedToday = true;
   bool _loading = true;
+  int _rescuable = 0;
+  int _toDouble = 0; // today's gift, until it has been doubled
 
   @override
   void initState() {
@@ -44,7 +53,9 @@ class _DailyRewardScreenState extends ConsumerState<DailyRewardScreen> {
     final now = DateTime.now();
     if (!mounted) return;
     setState(() {
-      _claimed = DailyGift.claimedDays(prefs.getInt('loginStreak') ?? 0, last, now);
+      final streak = prefs.getInt('loginStreak') ?? 0;
+      _claimed = DailyGift.claimedDays(streak, last, now);
+      _rescuable = DailyGift.rescuable(streak, last, now);
       _openedToday = last != null && DailyGift.dayOf(last) == DailyGift.dayOf(now);
       _loading = false;
     });
@@ -56,11 +67,26 @@ class _DailyRewardScreenState extends ConsumerState<DailyRewardScreen> {
     setState(() {
       _openedToday = true;
       _claimed++;
+      _rescuable = 0;
+      _toDouble = coins;
     });
     ref.read(profileProvider.notifier).addCoins(coins);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('lastClaimDate', DateTime.now().toIso8601String().substring(0, 10));
     await prefs.setInt('loginStreak', _claimed);
+  }
+
+  Future<void> _rescue() async {
+    final streak = _rescuable;
+    setState(() {
+      _claimed = streak;
+      _rescuable = 0;
+    });
+    // Count the missed day as opened, so today's gift is the next one
+    final now = DateTime.now();
+    final yesterday = DateTime(now.year, now.month, now.day - 1);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('lastClaimDate', yesterday.toIso8601String().substring(0, 10));
   }
 
   @override
@@ -78,7 +104,23 @@ class _DailyRewardScreenState extends ConsumerState<DailyRewardScreen> {
         Text('Open the app seven days in a row and the gift grows each day. Miss a day and it starts again.',
             style: AppType.body(fontSize: 17, color: AppColors.inkSoft, height: 1.4)),
         const SizedBox(height: 16),
+        if (_rescuable > 0)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: RewardAdButton(
+              label: 'Watch an ad to keep your $_rescuable-day streak',
+              onEarned: _rescue,
+            ),
+          ),
         for (var i = 0; i < DailyGift.coins.length; i++) _day(i),
+        if (_toDouble > 0)
+          RewardAdButton(
+            label: 'Watch an ad for $_toDouble more',
+            onEarned: () {
+              ref.read(profileProvider.notifier).addCoins(_toDouble);
+              setState(() => _toDouble = 0);
+            },
+          ),
       ]),
     );
   }

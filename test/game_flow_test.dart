@@ -136,4 +136,61 @@ void main() {
     expect(find.text('RESULT SCREEN'), findsOneWidget);
     expect(container.read(gameProvider)!.players.map((p) => p.rank).toSet(), {1, 2, 3, 4});
   });
+
+  testWidgets('once you finish, only bots are left and you can skip to the result',
+      (tester) async {
+    await pumpApp(tester);
+    router.push('/game', extra: {
+      'playerConfigs': [
+        {'name': 'Asha', 'type': PlayerType.human},
+        for (var i = 0; i < 3; i++) {'name': 'Bot $i', 'type': PlayerType.ai}
+      ],
+    });
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('See results'), findsNothing);
+
+    final notifier = container.read(gameProvider.notifier);
+    final s = notifier.state!;
+    notifier.state = s.copyWith(currentPlayerIndex: 1, players: [
+      s.players[0].copyWith(rank: 1, tokens: [
+        for (final t in s.players[0].tokens)
+          t.copyWith(state: TokenState.finished, position: 58)
+      ]),
+      ...s.players.skip(1),
+    ]);
+    await tester.pump();
+    expect(find.text('You finished in place 1'), findsOneWidget);
+    await tester.ensureVisible(find.text('See results'));
+    await tester.tap(find.text('See results'));
+    await settle(tester);
+    expect(find.text('RESULT SCREEN'), findsOneWidget);
+    final ranks = container.read(gameProvider)!.players.map((p) => p.rank).toList();
+    expect(ranks.first, 1);
+    expect(ranks.toSet(), {1, 2, 3, 4});
+  });
+
+  testWidgets('fast bots finish the same turn sooner', (tester) async {
+    Future<int> rollsIn10Seconds(bool fast) async {
+      await pumpApp(tester);
+      final notifier = container.read(gameProvider.notifier);
+      notifier.initGame(fastBots: fast, playerConfigs: [
+        for (var i = 0; i < 4; i++) {'name': 'Bot $i', 'type': PlayerType.ai}
+      ]);
+      var turns = 0;
+      final sub = container.listen(gameProvider, (a, b) {
+        if (b!.isRolling && !(a?.isRolling ?? false)) turns++;
+      });
+      for (var i = 0; i < 200; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      sub.close();
+      notifier.resetGame();
+      return turns;
+    }
+
+    final normal = await rollsIn10Seconds(false);
+    final fast = await rollsIn10Seconds(true);
+    expect(fast, greaterThan(normal * 1.7));
+  });
 }

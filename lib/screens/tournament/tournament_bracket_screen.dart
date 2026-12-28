@@ -108,7 +108,7 @@ class TournamentBracketScreen extends ConsumerWidget {
                 const Icon(Icons.emoji_events_rounded, size: 84, color: AppColors.marigoldDeep),
                 Text(champion.name,
                     textAlign: TextAlign.center, style: AppType.display(fontSize: 38)),
-                Text('wins ${t.name}',
+                Text('Champion of ${t.name}',
                     style: AppType.body(fontSize: 17, color: AppColors.inkSoft)),
                 const SizedBox(height: 16),
                 BlockButton.text('New tournament', onPressed: () {

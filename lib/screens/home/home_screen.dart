@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/board_themes.dart';
 import '../../providers/profile_provider.dart';
@@ -204,8 +205,11 @@ class HomeScreen extends ConsumerWidget {
     const items = [
       ('Boards', Icons.grid_view_rounded, '/shop'),
       ('Daily gift', Icons.card_giftcard_rounded, '/daily-reward'),
-      ('Leaders', Icons.leaderboard_rounded, '/leaderboard'),
-      ('Friends', Icons.group_rounded, '/friends'),
+      ('Record', Icons.emoji_events_rounded, '/profile'),
+      if (AppConstants.onlineEnabled) ...[
+        ('Leaders', Icons.leaderboard_rounded, '/leaderboard'),
+        ('Friends', Icons.group_rounded, '/friends'),
+      ],
     ];
     return Container(
       color: AppColors.tableDeep,

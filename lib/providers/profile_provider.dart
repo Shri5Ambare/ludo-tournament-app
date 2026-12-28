@@ -12,6 +12,7 @@ final profileProvider = StateNotifierProvider<ProfileNotifier, PlayerProfile>(
 class ProfileNotifier extends StateNotifier<PlayerProfile> {
   static const String _key = 'me';
   static const int winCoins = 100;
+  static const int lossAdCoins = 50;
 
   ProfileNotifier() : super(_load());
 
@@ -81,5 +82,52 @@ class OwnedBoardsNotifier extends StateNotifier<Set<String>> {
       Hive.box(AppConstants.settingsBox).put(_key, state.toList());
     }
     return true;
+  }
+}
+
+/// Coins for watching an ad on the Boards page, a few times a day.
+final freeCoinsProvider =
+    StateNotifierProvider<FreeCoinsNotifier, int>((ref) => FreeCoinsNotifier(ref));
+
+/// Holds how many free-coin ads are left today.
+class FreeCoinsNotifier extends StateNotifier<int> {
+  static const int perDay = 3;
+  static const int coins = 50;
+  static const String _key = 'freeCoins';
+  final Ref _ref;
+  final DateTime Function() _now;
+  String _day = '';
+  int _used = 0;
+
+  FreeCoinsNotifier(this._ref, {DateTime Function()? now})
+      : _now = now ?? DateTime.now,
+        super(perDay) {
+    if (Hive.isBoxOpen(AppConstants.settingsBox)) {
+      final saved = Hive.box(AppConstants.settingsBox).get(_key) as Map?;
+      _day = saved?['day'] as String? ?? '';
+      _used = saved?['used'] as int? ?? 0;
+    }
+    refresh();
+  }
+
+  /// Starts a new day's allowance if the date has changed.
+  void refresh() {
+    final today = _now().toIso8601String().substring(0, 10);
+    if (_day != today) {
+      _day = today;
+      _used = 0;
+    }
+    state = perDay - _used;
+  }
+
+  void claim() {
+    refresh();
+    if (state == 0) return;
+    _used++;
+    state = perDay - _used;
+    _ref.read(profileProvider.notifier).addCoins(coins);
+    if (Hive.isBoxOpen(AppConstants.settingsBox)) {
+      Hive.box(AppConstants.settingsBox).put(_key, {'day': _day, 'used': _used});
+    }
   }
 }

@@ -1,0 +1,25 @@
+# Privacy policy for Ludo Tournament
+Last updated: 28 December 2026
+Ludo Tournament is made by SSiT Nexus, Kathmandu, Nepal. This policy explains what happens to information when you play.
+# What we collect
+We don't ask you to make an account, and we don't collect information about you ourselves.
+Your name in the game, your coins, your results and your settings are saved only on your phone. They are never sent to us. Uninstalling the app deletes them.
+# Ads
+The app shows ads from Google AdMob, which keeps the game free. To show, measure and protect ads, Google's advertising software automatically collects and shares:
+- your IP address, which can be used to estimate your general location
+- your device's advertising ID and similar identifiers
+- how you interact with the app and its ads, such as opening the app or tapping an ad
+- technical information about how the app and ads perform
+Google explains how it uses this information at policies.google.com/technologies/partner-sites
+# Your choices
+Where the law requires it, we ask for your consent before showing personalised ads. You can change your answer in the app under Settings, then Ad privacy choices.
+On any Android phone you can delete or reset your advertising ID in the phone's settings, under Privacy, then Ads.
+Watching a video ad for coins is always your choice.
+# Permissions
+The app uses the internet and checks whether you are connected, to load ads. It can vibrate the phone when dice are rolled. It uses the motion sensor so you can shake the phone to roll. It doesn't use your camera, microphone, contacts or files.
+# Children
+The app isn't aimed at children under 13, and we don't knowingly collect information from them. If you think a child has shared information through the app, contact us.
+# Changes
+If this policy changes, we will update this page and the date at the top.
+# Contact
+Write to the contact email shown on our Google Play page.

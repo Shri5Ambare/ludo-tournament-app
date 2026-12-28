@@ -14,6 +14,7 @@ class AppSettings {
   final bool vibrationEnabled;
   final String boardTheme;
   final int turnTimerSeconds;
+  final bool fastBots;
 
   const AppSettings({
     this.soundEnabled = true,
@@ -21,6 +22,7 @@ class AppSettings {
     this.vibrationEnabled = true,
     this.boardTheme = BoardThemes.classic,
     this.turnTimerSeconds = AppConstants.defaultTurnSeconds,
+    this.fastBots = false,
   });
 
   AppSettings copyWith({
@@ -29,6 +31,7 @@ class AppSettings {
     bool? vibrationEnabled,
     String? boardTheme,
     int? turnTimerSeconds,
+    bool? fastBots,
   }) {
     return AppSettings(
       soundEnabled: soundEnabled ?? this.soundEnabled,
@@ -36,6 +39,7 @@ class AppSettings {
       vibrationEnabled: vibrationEnabled ?? this.vibrationEnabled,
       boardTheme: boardTheme ?? this.boardTheme,
       turnTimerSeconds: turnTimerSeconds ?? this.turnTimerSeconds,
+      fastBots: fastBots ?? this.fastBots,
     );
   }
 }
@@ -67,7 +71,14 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
           prefs.getString(AppConstants.boardThemeKey) ?? BoardThemes.classic,
       turnTimerSeconds: prefs.getInt('turnTimerSeconds') ??
           AppConstants.defaultTurnSeconds,
+      fastBots: prefs.getBool('fastBots') ?? false,
     );
+  }
+
+  Future<void> setFastBots(bool fast) async {
+    state = state.copyWith(fastBots: fast);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('fastBots', fast);
   }
 
   Future<void> toggleSound() async {

@@ -110,10 +110,10 @@ class GameEngine {
         log.add('${currentPlayer.name} got a pawn home!');
       } else if (newPosition >= BoardPaths.homeLaneStart) {
         newState = TokenState.safe;
-        log.add('${currentPlayer.name} is on the home stretch.');
+        log.add('${currentPlayer.name} reached the home stretch.');
       } else if (rules.safeZonesEnabled && BoardPaths.isSafePosition(currentPlayer.seat, newPosition)) {
         newState = TokenState.safe;
-        log.add('${currentPlayer.name} is safe on a star.');
+        log.add('${currentPlayer.name} landed on a safe star.');
       } else {
         newState = TokenState.active;
       }
@@ -183,7 +183,7 @@ class GameEngine {
     if (consSixes >= 3) {
       consSixes = 0; // Start a new streak
       if (rules.tripleSixBringsCoinOut) {
-         log.add('${currentPlayer.name} rolled 3 sixes and brings a pawn out.');
+         log.add('${currentPlayer.name} rolled 3 sixes and brought a pawn out.');
          final homeIndexes = updatedTokens.where((t) => t.isAtHome).map((t) => t.id).toList();
          if (homeIndexes.isNotEmpty) {
            updatedTokens[homeIndexes.first] = updatedTokens[homeIndexes.first].copyWith(
@@ -194,13 +194,13 @@ class GameEngine {
       }
       
       if (rules.tripleSixForfeit) {
-        log.add('${currentPlayer.name} rolled 3 sixes and loses the turn.');
+        log.add('${currentPlayer.name} rolled 3 sixes and lost the turn.');
         extraTurn = false;
       }
     }
 
     if (extraTurn) {
-      log.add('${currentPlayer.name} rolls again.');
+      log.add('${currentPlayer.name} got another roll.');
       return state.copyWith(
         players: players,
         diceValue: 0,
@@ -247,7 +247,7 @@ class GameEngine {
       bool skipTurn = false;
       
       if (rules.tripleOneKillsOwn) {
-        log.add('${player.name} rolled 3 ones. The lead pawn goes back.');
+        log.add('${player.name} rolled 3 ones. The lead pawn went back.');
         // Kill furthest active token
         final activeTokens = player.activeTokens;
         if (activeTokens.isNotEmpty) {
@@ -264,7 +264,7 @@ class GameEngine {
       if (rules.tripleOneSkipsTurn) skipTurn = true;
       
       if (skipTurn) {
-        log.add('${player.name} rolled 3 ones and loses the turn.');
+        log.add('${player.name} rolled 3 ones and lost the turn.');
         return state.copyWith(
           players: players,
           diceValue: 0, // Reset
@@ -290,7 +290,7 @@ class GameEngine {
     final movable = getMovableTokens(sWithDice, players[player.index], diceValue);
 
     if (movable.isEmpty) {
-      log.add('${player.name} has no move.');
+      log.add('${player.name} had no move.');
       final next = _nextActivePlayer(players, player.index);
       final s = sWithDice.copyWith(
         hasRolled: true,

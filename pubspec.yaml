@@ -53,6 +53,10 @@ dependencies:
   # Supabase (online multiplayer backend)
   supabase_flutter: ^2.3.4
 
+  # Optional daily reminder
+  flutter_local_notifications: ^22.3.3
+  timezone: ^0.11.2
+
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -5,10 +5,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/constants/board_paths.dart';
 import '../../core/theme/app_theme.dart';
+import '../../providers/cup_provider.dart';
+import '../../providers/missions_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../widgets/common/reward_ad_button.dart';
 import '../../widgets/ui/controls.dart';
+import '../../widgets/ui/mission_row.dart';
 import '../../widgets/ui/pawn.dart';
+import '../../widgets/ui/trophy.dart';
 import '../../widgets/ui/weave.dart';
 
 class ResultScreen extends ConsumerStatefulWidget {
@@ -25,7 +29,12 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
 
   bool get _isTournament => widget.results['isTournamentGame'] as bool? ?? false;
   bool get _isFinals => widget.results['isFinals'] as bool? ?? false;
+  CupResult? get _cup => widget.results['cup'] as CupResult?;
+  List<MissionProgress> get _missions =>
+      widget.results['missions'] as List<MissionProgress>? ?? const [];
   int get _coins => widget.results['coins'] as int? ?? 0;
+  /// One person played bots and didn't win or go through.
+  bool get _lost => _coins == 0 && _adCoins > 0 && !(_cup?.through ?? false);
   int get _adCoins => widget.results['adCoins'] as int? ?? 0;
 
   /// A rank of 0 means "didn't finish", so it sorts last rather than first.
@@ -42,7 +51,7 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && !MediaQuery.disableAnimationsOf(context)) _confetti.play();
+      if (mounted && !_lost && !MediaQuery.disableAnimationsOf(context)) _confetti.play();
     });
   }
 
@@ -77,10 +86,35 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(20, 28, 20, 12),
                   children: [
-                    if (winner != null) _winner(winner, subtitle),
+                    if (_cup?.wonCup ?? false)
+                      _trophy(_cup!)
+                    else if (winner != null)
+                      _winner(winner, subtitle),
+                    if (_cup != null) _cupLine(_cup!),
                     const SizedBox(height: 20),
                     for (final p in _ranking.skip(1)) _row(p),
                     if (_coins + _adCoins > 0) _reward(),
+                    if (_missions.isNotEmpty) ...[
+                      Padding(
+                        padding: const EdgeInsets.only(top: 24, bottom: 10),
+                        child: Text("Today's missions",
+                            style: AppType.display(fontSize: 21, color: AppColors.cotton)),
+                      ),
+                      for (final m in _missions) MissionRow(m, onTable: true),
+                      if (widget.results['missionBonus'] as bool? ?? false)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Row(children: [
+                            Expanded(
+                              child: Text('All three done today',
+                                  style: AppType.body(
+                                      fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.marigold)),
+                            ),
+                            const CoinCount(MissionsNotifier.bonus),
+                            const SizedBox(width: 16),
+                          ]),
+                        ),
+                    ],
                   ],
                 ),
               ),
@@ -89,6 +123,8 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
                 child: _isTournament
                     ? BlockButton.text('Back to the bracket',
                         onPressed: () => context.go('/tournament/bracket'))
+                    : _cup != null
+                    ? BlockButton.text('Back to the cup', onPressed: () => context.pop())
                     : Row(children: [
                         Expanded(
                             child: BlockButton.text('Home',
@@ -119,18 +155,49 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
     );
   }
 
-  Widget _winner(Map p, String subtitle) => ClipRRect(
+  Widget _trophy(CupResult r) => _card(
+        art: Trophy(r.cup, size: 190),
+        title: r.cup.name,
+        subtitle: 'You won the cup and ${CupNotifier.prize} coins',
+      );
+
+  Widget _cupLine(CupResult r) {
+    if (r.wonCup) return const SizedBox.shrink();
+    final next = CupRound.all.indexOf(r.round) + 1;
+    final chances = switch (r.chances) {
+      0 => 'No chances left today',
+      1 => '1 chance left today',
+      final n => '$n chances left today',
+    };
+    return Padding(
+      padding: const EdgeInsets.only(top: 18),
+      child: Text(
+          r.through
+              ? "You're through to the ${CupRound.all[next].name.toLowerCase()}"
+              : '${r.round.goal} to go through. $chances.',
+          textAlign: TextAlign.center,
+          style: AppType.body(
+              fontSize: 19, height: 1.35, fontWeight: FontWeight.w800, color: AppColors.marigold)),
+    );
+  }
+
+  Widget _winner(Map p, String subtitle) => _card(
+      art: Pawn(color: _color(p), size: 148),
+      title: p['name'] as String? ?? '',
+      subtitle: subtitle);
+
+  Widget _card({required Widget art, required String title, required String subtitle}) => ClipRRect(
         borderRadius: BorderRadius.circular(24),
         child: ColoredBox(
           color: AppColors.cotton,
           child: Column(children: [
             const WeaveBand(height: 22),
             const SizedBox(height: 18),
-            Pawn(color: _color(p), size: 148),
+            art,
             const SizedBox(height: 6),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Text(p['name'] as String? ?? '',
+              child: Text(title,
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,

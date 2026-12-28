@@ -16,7 +16,7 @@ Where the law requires it, we ask for your consent before showing personalised a
 On any Android phone you can delete or reset your advertising ID in the phone's settings, under Privacy, then Ads.
 Watching a video ad for coins is always your choice.
 # Permissions
-The app uses the internet and checks whether you are connected, to load ads. It can vibrate the phone when dice are rolled. It uses the motion sensor so you can shake the phone to roll. It doesn't use your camera, microphone, contacts or files.
+The app uses the internet and checks whether you are connected, to load ads. It can vibrate the phone when dice are rolled. It uses the motion sensor so you can shake the phone to roll. It can show one reminder a day, only if you turn that on in Settings; your phone shows it by itself, and it starts again after a restart. It doesn't use your camera, microphone, contacts or files.
 # Children
 The app isn't aimed at children under 13, and we don't knowingly collect information from them. If you think a child has shared information through the app, contact us.
 # Changes

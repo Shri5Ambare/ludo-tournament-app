@@ -11,6 +11,9 @@ import 'core/theme/app_theme.dart';
 import 'core/router/app_router.dart';
 import 'models/player_profile.dart';
 import 'models/tournament_model.dart';
+import 'providers/cup_provider.dart';
+import 'providers/missions_provider.dart';
+import 'providers/profile_provider.dart';
 import 'services/supabase_service.dart';
 
 void main() async {
@@ -49,6 +52,12 @@ void main() async {
   }
 
   final container = ProviderContainer();
+  // A phone often keeps the app open overnight
+  AppLifecycleListener(onResume: () {
+    container.read(missionsProvider.notifier).refresh();
+    container.read(cupProvider.notifier).refresh();
+    container.read(freeCoinsProvider.notifier).refresh();
+  });
   runApp(
     UncontrolledProviderScope(
       container: container,

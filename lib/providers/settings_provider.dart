@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/constants/app_constants.dart';
 import '../core/theme/board_themes.dart';
 import '../core/theme/collection.dart';
+import '../services/reminder_service.dart';
 
 // ─────────────────────────────────────────────
 // Settings Model
@@ -18,6 +19,7 @@ class AppSettings {
   final bool fastBots;
   final String pawnSet;
   final String dieStyle;
+  final int reminderMinutes; // after midnight; -1 when there is no reminder
 
   const AppSettings({
     this.soundEnabled = true,
@@ -28,7 +30,10 @@ class AppSettings {
     this.fastBots = false,
     this.pawnSet = '',
     this.dieStyle = '',
+    this.reminderMinutes = -1,
   });
+
+  bool get hasReminder => reminderMinutes >= 0;
 
   /// The item of each kind now in use. Unknown ids fall back to the free one.
   Collectible inUse(CollectionKind kind) => switch (kind) {
@@ -46,6 +51,7 @@ class AppSettings {
     bool? fastBots,
     String? pawnSet,
     String? dieStyle,
+    int? reminderMinutes,
   }) {
     return AppSettings(
       soundEnabled: soundEnabled ?? this.soundEnabled,
@@ -56,6 +62,7 @@ class AppSettings {
       fastBots: fastBots ?? this.fastBots,
       pawnSet: pawnSet ?? this.pawnSet,
       dieStyle: dieStyle ?? this.dieStyle,
+      reminderMinutes: reminderMinutes ?? this.reminderMinutes,
     );
   }
 }
@@ -66,11 +73,14 @@ class AppSettings {
 
 final settingsProvider =
     StateNotifierProvider<SettingsNotifier, AppSettings>((ref) {
-  return SettingsNotifier();
+  return SettingsNotifier(ref);
 });
 
 class SettingsNotifier extends StateNotifier<AppSettings> {
-  SettingsNotifier() : super(const AppSettings()) {
+  static const int defaultReminder = 19 * 60;
+  final Ref _ref;
+
+  SettingsNotifier(this._ref) : super(const AppSettings()) {
     _loadSettings();
   }
 
@@ -90,7 +100,12 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
       fastBots: prefs.getBool('fastBots') ?? false,
       pawnSet: prefs.getString('pawnSet') ?? '',
       dieStyle: prefs.getString('dieStyle') ?? '',
+      reminderMinutes: prefs.getInt('reminderMinutes') ?? -1,
     );
+    // Keeps the reminder at the same clock time after a move of time zone
+    if (state.hasReminder) {
+      _ref.read(reminderServiceProvider).schedule(state.reminderMinutes);
+    }
   }
 
   /// Puts something from the collection on the table.
@@ -102,6 +117,18 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
         : state.copyWith(dieStyle: item.id);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(pawns ? 'pawnSet' : 'dieStyle', item.id);
+  }
+
+  /// Turns the daily reminder on at [minutes] after midnight, or off with -1.
+  /// False if the player doesn't let the app show notifications.
+  Future<bool> setReminder(int minutes) async {
+    final reminders = _ref.read(reminderServiceProvider);
+    if (minutes >= 0 && !await reminders.requestPermission()) return false;
+    await reminders.schedule(minutes < 0 ? null : minutes);
+    state = state.copyWith(reminderMinutes: minutes);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('reminderMinutes', minutes);
+    return true;
   }
 
   Future<void> setFastBots(bool fast) async {

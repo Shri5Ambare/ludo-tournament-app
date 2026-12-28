@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme/app_theme.dart';
+import '../../providers/cup_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../widgets/ui/controls.dart';
 import '../../widgets/ui/pawn.dart';
@@ -13,12 +14,14 @@ class ProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = ref.watch(profileProvider);
+    final trophies = ref.watch(cupProvider.select((c) => c.trophies));
     final rows = [
       ('Games against bots', '${p.gamesPlayed}'),
       ('Won', '${p.wins}'),
       ('Win rate', '${p.winRate.round()}%'),
       ('Wins in a row', '${p.winStreak}'),
       ('Tournaments won', '${p.tournamentsWon}'),
+      ('Weekly cups won', '${trophies.values.fold(0, (a, b) => a + b)}'),
     ];
     return PageFrame(
       title: 'You',
@@ -65,6 +68,13 @@ class ProfileScreen extends ConsumerWidget {
             ]),
           ),
         const SizedBox(height: 16),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.shelves, color: AppColors.primary),
+          title: Text('Your trophies', style: AppType.body(fontSize: 17)),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: () => context.push('/cup'),
+        ),
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.emoji_events_rounded, color: AppColors.primary),

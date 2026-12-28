@@ -17,7 +17,10 @@ void main() {
     final asked = RegExp(r'uses-permission android:name="android\.permission\.(\w+)"')
         .allMatches(manifest)
         .map((m) => m[1]);
-    expect(asked, unorderedEquals(['INTERNET', 'ACCESS_NETWORK_STATE', 'VIBRATE', 'WAKE_LOCK']));
+    expect(asked, unorderedEquals([
+      'INTERNET', 'ACCESS_NETWORK_STATE', 'VIBRATE', 'WAKE_LOCK',
+      'POST_NOTIFICATIONS', 'RECEIVE_BOOT_COMPLETED',
+    ]));
   });
 
   test('store listing fits the limits in the Play Console', () {

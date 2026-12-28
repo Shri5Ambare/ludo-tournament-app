@@ -199,11 +199,11 @@ void main() {
       expect(cup().start(name: 'You'), isNull);
     });
 
-    test('losing or leaving costs a chance, and ads add three at most', () {
+    test('losing costs a chance, and ads add three at most', () {
       cup().start(name: 'You');
       expect(cup().finish(2)!.through, isFalse);
       cup().start(name: 'You');
-      cup().abandon();
+      cup().finish(2);
       cup().earnChance();
       expect(state().chances, 1, reason: 'no ad is offered while chances are left');
       cup().start(name: 'You');
@@ -282,7 +282,7 @@ void main() {
       router.push('/cup');
       await settle();
 
-      // Leaving is a loss
+      // Leaving keeps the match for later
       await tester.tap(find.text('Play the first round'));
       await settle();
       expect(find.text('First round'), findsOneWidget);
@@ -292,10 +292,8 @@ void main() {
       await settle();
       await tester.tap(find.text('Leave'));
       await settle();
-      expect(find.textContaining('You have 2 chances left today'), findsOneWidget);
-
-      // Winning goes through
-      await tester.tap(find.text('Play the first round'));
+      // Winning goes through, and gives the chance back
+      await tester.tap(find.text('Continue the first round'));
       await settle();
       final game = container.read(gameProvider.notifier);
       final s = game.state!;
@@ -308,7 +306,7 @@ void main() {
       await tester.tap(find.text('Back to the cup'));
       await settle();
       expect(find.text('Play the quarter-final'), findsOneWidget);
-      expect(find.textContaining('You have 2 chances left today'), findsOneWidget);
+      expect(find.textContaining('You have 3 chances left today'), findsOneWidget);
       expect(tester.takeException(), isNull);
       game.resetGame();
       await tester.pumpWidget(const SizedBox());

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/theme/app_theme.dart';
+import '../../providers/daily_gift_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../services/stats_service.dart';
 import '../../widgets/common/reward_ad_button.dart';
@@ -76,6 +77,7 @@ class _DailyRewardScreenState extends ConsumerState<DailyRewardScreen> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('lastClaimDate', DateTime.now().toIso8601String().substring(0, 10));
     await prefs.setInt('loginStreak', _claimed);
+    if (mounted) ref.read(giftWaitingProvider.notifier).refresh();
   }
 
   Future<void> _rescue() async {

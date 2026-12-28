@@ -5,10 +5,14 @@ import 'package:go_router/go_router.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/board_themes.dart';
+import '../../core/theme/collection.dart';
 import '../../providers/cup_provider.dart';
+import '../../providers/daily_gift_provider.dart';
 import '../../providers/missions_provider.dart';
 import '../../providers/profile_provider.dart';
+import '../../providers/saved_game_provider.dart';
 import '../../providers/settings_provider.dart';
+import '../../providers/tournament_provider.dart';
 import '../../widgets/board/ludo_board_widget.dart';
 import '../../widgets/common/ad_banner.dart';
 import '../../widgets/ui/controls.dart';
@@ -24,8 +28,11 @@ class HomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(profileProvider);
-    final board = BoardThemes.get(
-        ref.watch(settingsProvider.select((s) => s.boardTheme)));
+    final board = ref.watch(settingsProvider
+        .select((s) => s.onTable(CollectionKind.board))) as BoardThemeData;
+    final saved = ref.watch(savedGameProvider);
+    final tournament = ref.watch(tournamentProvider);
+    final running = tournament != null && !tournament.isComplete;
     final cup = ref.watch(cupProvider);
     void play(String mode) => context.push('/lobby', extra: {'mode': mode});
 
@@ -35,7 +42,8 @@ class HomeScreen extends ConsumerWidget {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           // Above the menu, so loading an ad never moves the buttons
           const AdBanner(padding: EdgeInsets.only(bottom: 12)),
-          _menu(context, ref.watch(missionsProvider.select((m) => m.left))),
+          _menu(context, ref.watch(missionsProvider.select((m) => m.left)),
+              ref.watch(giftWaitingProvider)),
         ]),
       ),
       body: SafeArea(
@@ -51,16 +59,29 @@ class HomeScreen extends ConsumerWidget {
                   child: Column(children: [
                     _header(context, profile.name, profile.level, profile.coins),
                     // Taller phones show more of the board
-                    _hero(board, (box.maxHeight - 420).clamp(210, 400).toDouble()),
+                    _hero(board, (box.maxHeight - (saved == null ? 420 : 510)).clamp(150, 400).toDouble()),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
                       child: Column(children: [
+                        if (saved != null) ...[
+                          BlockButton(
+                            onPressed: () => context.push('/game', extra: saved.resumeConfig),
+                            padding: const EdgeInsets.fromLTRB(20, 14, 14, 14),
+                            child: _PlayLabel(
+                              title: 'Continue',
+                              detail: _describe(saved),
+                              trailing: const Icon(Icons.play_arrow_rounded, size: 48),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                        ],
                         BlockButton(
+                          color: saved == null ? AppColors.marigold : AppColors.cotton,
                           onPressed: () => play('ai'),
                           padding: const EdgeInsets.fromLTRB(20, 14, 14, 14),
                           child: const _PlayLabel(
                             title: 'Play the computer',
-                            detail: 'Against 1 to 3 bots',
+                            detail: 'Classic, quick or master game',
                             trailing: Die(value: 6, size: 58),
                           ),
                         ),
@@ -71,23 +92,23 @@ class HomeScreen extends ConsumerWidget {
                             children: [
                               Expanded(
                                 child: BlockButton(
+                                  onPressed: () => context.push('/challenge'),
+                                  color: AppColors.cotton,
+                                  padding: const EdgeInsets.all(14),
+                                  child: const _PlayLabel(
+                                      title: 'Challenge a friend',
+                                      detail: 'Same dice, who does better?'),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: BlockButton(
                                   onPressed: () => play('local'),
                                   color: AppColors.cotton,
                                   padding: const EdgeInsets.all(14),
                                   child: const _PlayLabel(
                                       title: 'Pass and play',
                                       detail: '2 to 4 people, one phone'),
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: BlockButton(
-                                  onPressed: () => play('quick'),
-                                  color: AppColors.cotton,
-                                  padding: const EdgeInsets.all(14),
-                                  child: const _PlayLabel(
-                                      title: 'Quick game',
-                                      detail: 'First to 2 pawns home'),
                                 ),
                               ),
                             ],
@@ -117,13 +138,16 @@ class HomeScreen extends ConsumerWidget {
                               const SizedBox(width: 12),
                               Expanded(
                                 child: BlockButton(
-                                  onPressed: () => context.push('/tournament/setup'),
+                                  onPressed: () => context.push(
+                                      running ? '/tournament/bracket' : '/tournament/setup'),
                                   color: _crimson,
                                   foreground: AppColors.cotton,
                                   padding: const EdgeInsets.all(14),
-                                  child: const _PlayLabel(
+                                  child: _PlayLabel(
                                       title: 'Tournament',
-                                      detail: '5 to 16 players'),
+                                      detail: running
+                                          ? 'Continue ${tournament.name}'
+                                          : '5 to 16 players'),
                                 ),
                               ),
                             ],
@@ -139,6 +163,23 @@ class HomeScreen extends ConsumerWidget {
         }),
       ),
     );
+  }
+
+  static String _describe(SavedGame saved) {
+    final c = saved.config;
+    final mode = switch (saved.game.gameMode) {
+      GameMode.quick => 'Quick game',
+      GameMode.master => 'Master game',
+      _ => 'Classic game',
+    };
+    final what = c['isCup'] == true
+        ? 'Weekly cup, ${(c['title'] as String).toLowerCase()}'
+        : c['isChallenge'] == true
+            ? 'Challenge'
+            : (saved.key ?? '').startsWith('tournament:')
+                ? 'Tournament match'
+                : mode;
+    return '$what, ${saved.game.players.length} players';
   }
 
   Widget _header(BuildContext context, String name, int level, int coins) =>
@@ -230,7 +271,7 @@ class HomeScreen extends ConsumerWidget {
         ),
       );
 
-  Widget _menu(BuildContext context, int missionsLeft) {
+  Widget _menu(BuildContext context, int missionsLeft, bool giftWaiting) {
     const items = [
       ('Collection', Icons.grid_view_rounded, '/shop'),
       ('Missions', Icons.flag_rounded, '/missions'),
@@ -252,8 +293,14 @@ class HomeScreen extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
                   Badge(
-                    isLabelVisible: route == '/missions' && missionsLeft > 0,
-                    label: Text('$missionsLeft', semanticsLabel: '$missionsLeft to do'),
+                    isLabelVisible: switch (route) {
+                      '/missions' => missionsLeft > 0,
+                      '/daily-reward' => giftWaiting,
+                      _ => false,
+                    },
+                    label: route == '/missions'
+                        ? Text('$missionsLeft', semanticsLabel: '$missionsLeft to do')
+                        : const Text('1', semanticsLabel: 'waiting'),
                     backgroundColor: AppColors.redPlayer,
                     child: Icon(icon, color: AppColors.marigold, size: 26),
                   ),
@@ -286,7 +333,7 @@ class _PlayLabel extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: AppType.display(fontSize: trailing == null || small ? 20 : 26, height: 1.2)),
+              Text(title, style: AppType.display(fontSize: trailing == null || small ? 20 : 24, height: 1.2)),
               const SizedBox(height: 2),
               Text(detail, style: AppType.body(fontSize: 15, height: 1.25)),
             ],

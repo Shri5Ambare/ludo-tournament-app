@@ -287,7 +287,7 @@ Still to do in AdMob:
 | Ad | Where | Limit |
 |----|-------|-------|
 | Banner | Home, Collection, Missions | – |
-| Reward video | Result, Daily gift, Collection, Missions, Weekly cup | Only when the player chooses it. Free coins in Collection: 3 a day. Changing a mission: once a day. Extra cup chances: 3 a day |
+| Reward video | Result, Daily gift, Collection, Missions, Weekly cup | Only when the player chooses it. Free coins in Collection: 3 a day. Trying an item for one game: no limit. Changing a mission: once a day. Extra cup chances: 3 a day |
 
 The game itself needs no internet. While the phone is online the app keeps 3 reward videos ready (`rewardedBuffer` in `lib/core/ads/ad_config.dart`), so they can still be offered if the connection drops. Google's ads expire after about an hour, so someone who stays offline longer sees none until they reconnect.
 

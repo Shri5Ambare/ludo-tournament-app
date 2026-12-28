@@ -53,7 +53,7 @@ class _DieState extends ConsumerState<Die> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final style = widget.style ??
-        DieStyle.get(ref.watch(settingsProvider.select((s) => s.dieStyle)));
+        ref.watch(settingsProvider.select((s) => s.onTable(CollectionKind.die))) as DieStyle;
     return AnimatedBuilder(
       animation: _c,
       builder: (_, __) => CustomPaint(

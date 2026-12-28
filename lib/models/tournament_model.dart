@@ -122,6 +122,53 @@ class TournamentState {
     this.status = TournamentStatus.setup,
   });
 
+  Map<String, dynamic> toMap() => {
+        'id': id,
+        'name': name,
+        'groups': [
+          for (final g in groups)
+            {
+              'players': [for (final p in g.players) [p.name, p.isBot]],
+              'winner': g.winnerName,
+              'complete': g.isComplete,
+            }
+        ],
+        'gameMode': gameMode,
+        'turnTimerSeconds': turnTimerSeconds,
+        'botDifficulty': botDifficulty,
+        'round': currentRound,
+        'finalists': [for (final p in roundWinners) [p.name, p.isBot]],
+        'rules': customRules.toJson(),
+      };
+
+  factory TournamentState.fromMap(Map m) {
+    List<TournamentPlayer> players(Object? list) => [
+          for (final p in list as List)
+            TournamentPlayer(name: p[0] as String, isBot: p[1] as bool)
+        ];
+    return TournamentState(
+      id: m['id'] as String,
+      name: m['name'] as String,
+      groups: [
+        for (final (i, g) in (m['groups'] as List).indexed)
+          TournamentGroup(
+            groupIndex: i,
+            players: players(g['players']),
+            winnerName: g['winner'] as String?,
+            isComplete: g['complete'] as bool,
+          )
+      ],
+      type: TournamentType.offline,
+      gameMode: m['gameMode'] as String,
+      turnTimerSeconds: m['turnTimerSeconds'] as int,
+      botDifficulty: m['botDifficulty'] as String,
+      currentRound: m['round'] as int,
+      roundWinners: players(m['finalists']),
+      customRules: CustomRules.fromJson(Map<String, dynamic>.from(m['rules'] as Map)),
+      status: TournamentStatus.inProgress,
+    );
+  }
+
   bool get isGroupStageComplete =>
       groups.every((g) => g.isComplete);
 

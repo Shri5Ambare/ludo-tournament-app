@@ -6,12 +6,15 @@ import 'package:shake/shake.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/motion.dart';
 import '../../core/theme/app_theme.dart';
+import '../../game_engine/challenge.dart';
 import '../../models/game_models.dart';
+import '../../providers/challenge_provider.dart';
 import '../../providers/chat_provider.dart';
 import '../../providers/cup_provider.dart';
 import '../../providers/game_provider.dart';
 import '../../providers/missions_provider.dart';
 import '../../providers/profile_provider.dart';
+import '../../providers/saved_game_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/tournament_provider.dart';
 import '../../services/stats_service.dart';
@@ -31,22 +34,43 @@ class GameScreen extends ConsumerStatefulWidget {
 class _GameScreenState extends ConsumerState<GameScreen> {
   bool _started = false; // false while the provider still holds the last game
   bool _navigated = false;
+  bool _asking = false; // the leave question is open
   ShakeDetector? _shakeDetector;
+  late final AppLifecycleListener _lifecycle;
+
+  /// The set-up without the marks that belong to one opening of the screen.
+  late final Map<String, dynamic> _config = {...widget.config}..remove('resume');
 
   int get _localIndex => widget.config['localPlayerIndex'] as int? ?? 0;
   int? get _groupIndex => widget.config['tournamentGroupIndex'] as int?;
   bool get _isFinals => widget.config['isFinals'] as bool? ?? false;
   bool get _isTournament => _groupIndex != null || _isFinals;
+  bool get _isChallenge => widget.config['isChallenge'] as bool? ?? false;
   bool get _isCup => widget.config['isCup'] as bool? ?? false;
 
   @override
   void initState() {
     super.initState();
+    // A phone call or another app stops the clock
+    _lifecycle = AppLifecycleListener(
+      onHide: () => ref.read(gameProvider.notifier).pause(),
+      onShow: () {
+        if (!_asking) ref.read(gameProvider.notifier).resume();
+      },
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(chatProvider.notifier).clear();
       final configs =
           (widget.config['playerConfigs'] ?? widget.config['players']) as List?;
       _started = true;
+      final fastBots = ref.read(settingsProvider).fastBots;
+      final saved = ref.read(savedGameProvider);
+      if (widget.config['resume'] == true && saved != null) {
+        if (_isCup) ref.read(cupProvider.notifier).carryOn(saved.key);
+        ref.read(gameProvider.notifier).restore(saved, fastBots: fastBots);
+        _listenForShakes();
+        return;
+      }
       ref.read(gameProvider.notifier).initGame(
             playerConfigs: configs
                     ?.map((e) => Map<String, dynamic>.from(e as Map))
@@ -60,19 +84,24 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             customRules: widget.config['customRules'] as CustomRules? ??
                 const CustomRules(),
             isOnline: widget.config['isOnline'] as bool? ?? false,
-            fastBots: ref.read(settingsProvider).fastBots,
+            fastBots: fastBots,
             roomId: widget.config['roomId'] as String?,
+            challengeSeed: widget.config['challengeSeed'] as int?,
+            config: _config,
           );
-      _shakeDetector = ShakeDetector.autoStart(
+      _listenForShakes();
+    });
+  }
+
+  void _listenForShakes() => _shakeDetector = ShakeDetector.autoStart(
         onPhoneShake: (_) {
           if (mounted && !_navigated) ref.read(gameProvider.notifier).rollDice();
         },
       );
-    });
-  }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _shakeDetector?.stopListening();
     super.dispose();
   }
@@ -107,10 +136,17 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     final cup =
         _isCup ? ref.read(cupProvider.notifier).finish(humans.first.rank) : null;
 
+    final challenge = _isChallenge
+        ? ref.read(challengesProvider.notifier).finish(
+            widget.config['matchKey'] as String?, squaresAhead(s, humans.first.index))
+        : null;
+    final settings = ref.read(settingsProvider.notifier);
     final stats = ref.read(statsProvider);
     stats.log('game_finished', {
       'kind': _isCup
           ? 'cup'
+          : _isChallenge
+          ? 'challenge'
           : _isTournament
               ? 'tournament'
               : counts
@@ -129,6 +165,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
     // Let players see the final move before leaving the board
     await Future.delayed(const Duration(milliseconds: 1500));
+    settings.endTrials(boardWasShown: widget.config['boardId'] == null);
     if (!mounted) return;
 
     context.pushReplacement('/result', extra: {
@@ -145,7 +182,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           : won
               ? ProfileNotifier.winCoins
               : ProfileNotifier.lossAdCoins,
-      'gameConfig': widget.config,
+      'gameConfig': _config,
+      'challenge': challenge?.matchKey,
       'missions': missions,
       'missionBonus': missions.any((m) => m.done) && ref.read(missionsProvider).allDone,
       'cup': cup,
@@ -263,7 +301,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
   Widget _topBar(GameState s) {
     final soundOn = ref.watch(settingsProvider.select((v) => v.soundEnabled));
-    final title = _isCup
+    final title = _isCup || _isChallenge
         ? widget.config['title'] as String
         : _isFinals
         ? 'Final'
@@ -337,6 +375,12 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   Widget _prompt(GameState s) {
     final p = s.currentPlayer;
     final people = s.players.where((p) => !p.isAI).length;
+    final outNeeds = s.customRules.sixBringsCoinOut ? 'a 1 or a 6' : 'a 1';
+    final stuck = !p.isAI &&
+        !s.isFinished &&
+        !s.isRolling &&
+        s.phase == GamePhase.rolling &&
+        p.tokens.every((t) => t.isAtHome || t.isFinished);
     final String now;
     if (s.isFinished) {
       final winner = s.rankedPlayers.first.name;
@@ -363,7 +407,12 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               style: AppType.body(
                   fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.cotton, height: 1.4)),
         ),
-        Text(s.isRolling || s.eventLog.isEmpty ? '' : s.eventLog.last,
+        Text(
+            stuck
+                ? 'You need $outNeeds to bring a pawn out'
+                : s.isRolling || s.eventLog.isEmpty
+                    ? ''
+                    : s.eventLog.last,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppType.body(fontSize: 15, color: const Color(0xFFB9D3D2), height: 1.4)),
@@ -372,15 +421,18 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   }
 
   Future<void> _confirmExit() async {
+    if (_asking) return;
+    final game = ref.read(gameProvider.notifier);
+    final online = ref.read(gameProvider)?.isOnline ?? false;
+    _asking = true;
+    game.pause();
     final leave = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Leave this game?'),
-        content: Text(_isCup
-            ? "This counts as a loss and uses up one of today's chances."
-            : _isTournament
-                ? "The match won't count. You can start it again from the bracket."
-                : 'This game will not be saved.'),
+        content: Text(online
+            ? 'This game will not be saved.'
+            : 'It stays saved. You can continue it from the home screen.'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
@@ -393,13 +445,18 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         ],
       ),
     );
-    if (leave != true || !mounted || _navigated) return;
+    _asking = false;
+    if (!mounted || _navigated) return;
+    if (leave != true) {
+      game.resume();
+      return;
+    }
     ref.read(statsProvider).log('game_left', {'mode': ref.read(gameProvider)?.gameMode ?? ''});
     _navigated = true;
     ref.read(gameProvider.notifier).resetGame();
-    if (_isCup) {
-      ref.read(cupProvider.notifier).abandon();
-      context.pop(); // back to the cup
+    if (_isCup) ref.read(cupProvider.notifier).leave();
+    if ((_isCup || _isChallenge) && context.canPop()) {
+      context.pop(); // back to where it was started
     } else {
       context.go(_isTournament ? '/tournament/bracket' : '/home');
     }

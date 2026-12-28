@@ -10,6 +10,8 @@ import '../../providers/tournament_provider.dart';
 import '../../widgets/ui/controls.dart';
 import '../../widgets/ui/pawn.dart';
 import '../../widgets/ui/weave.dart';
+import '../../providers/saved_game_provider.dart';
+import '../game/open_match.dart';
 
 class TournamentBracketScreen extends ConsumerWidget {
   final String tournamentId;
@@ -39,14 +41,24 @@ class TournamentBracketScreen extends ConsumerWidget {
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _leave(context, ref, t);
+        if (!didPop) context.go('/home');
       },
       child: Scaffold(
         backgroundColor: AppColors.table,
         appBar: AppBar(
           backgroundColor: AppColors.table,
           title: Text(t.name),
-          leading: BackButton(onPressed: () => _leave(context, ref, t)),
+          leading: BackButton(onPressed: () => context.go('/home')),
+          actions: [
+            if (!t.isComplete)
+              TextButton(
+                onPressed: () => _end(context, ref),
+                child: Text('End it',
+                    style: AppType.body(
+                        fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.cotton)),
+              ),
+            const SizedBox(width: 8),
+          ],
         ),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
@@ -71,12 +83,17 @@ class TournamentBracketScreen extends ConsumerWidget {
 
   static bool _hasPeople(List<TournamentPlayer> players) => players.any((p) => !p.isBot);
 
-  void _play(BuildContext context, TournamentState t, List<TournamentPlayer> players,
+  static String _key(TournamentState t, int? group) =>
+      'tournament:${t.id}:${group ?? 'final'}';
+
+  void _play(BuildContext context, WidgetRef ref, TournamentState t, List<TournamentPlayer> players,
       Map<String, dynamic> extra) {
     // The person sits bottom left when there is only one
     final ordered = [...players]
       ..sort((a, b) => (a.isBot ? 1 : 0).compareTo(b.isBot ? 1 : 0));
-    context.push('/game', extra: {
+    final key = _key(t, extra['tournamentGroupIndex'] as int?);
+    openMatch(context, ref, key: key, () => {
+      'matchKey': key,
       'playerConfigs': [
         for (final p in ordered)
           {
@@ -147,7 +164,7 @@ class TournamentBracketScreen extends ConsumerWidget {
                   const SizedBox(height: 16),
                   _hasPeople(t.roundWinners)
                       ? BlockButton.text('Play the final',
-                          onPressed: () => _play(context, t, t.roundWinners, {'isFinals': true}))
+                          onPressed: () => _play(context, ref, t, t.roundWinners, {'isFinals': true}))
                       : BlockButton.text('Bots only: see who wins',
                           onPressed: () => ref.read(tournamentProvider.notifier).playBotMatch()),
                 ],
@@ -208,7 +225,7 @@ class TournamentBracketScreen extends ConsumerWidget {
             child: _hasPeople(g.players)
                 ? BlockButton.text('Play',
                     onPressed: () =>
-                        _play(context, t, g.players, {'tournamentGroupIndex': g.groupIndex}))
+                        _play(context, ref, t, g.players, {'tournamentGroupIndex': g.groupIndex}))
                 : BlockButton.text('Skip',
                     color: AppColors.cotton,
                     onPressed: () => ref
@@ -219,26 +236,28 @@ class TournamentBracketScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _leave(BuildContext context, WidgetRef ref, TournamentState t) async {
-    if (!t.isComplete) {
-      final leave = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('End this tournament?'),
-          content: const Text('Results so far will be lost.'),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: Text('Keep it',
-                    style: AppType.body(fontWeight: FontWeight.w600, color: AppColors.primary))),
-            TextButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: Text('End it',
-                    style: AppType.body(fontWeight: FontWeight.w600, color: AppColors.error))),
-          ],
-        ),
-      );
-      if (leave != true || !context.mounted) return;
+  Future<void> _end(BuildContext context, WidgetRef ref) async {
+    final end = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('End this tournament?'),
+        content: const Text('Results so far will be lost.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text('Keep it',
+                  style: AppType.body(fontWeight: FontWeight.w600, color: AppColors.primary))),
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text('End it',
+                  style: AppType.body(fontWeight: FontWeight.w600, color: AppColors.error))),
+        ],
+      ),
+    );
+    if (end != true || !context.mounted) return;
+    final saved = ref.read(savedGameProvider);
+    if (saved?.key?.startsWith('tournament:') ?? false) {
+      ref.read(savedGameProvider.notifier).clear();
     }
     context.go('/home');
     ref.read(tournamentProvider.notifier).reset();

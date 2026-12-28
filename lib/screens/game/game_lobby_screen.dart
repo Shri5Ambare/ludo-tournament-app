@@ -9,6 +9,7 @@ import '../../providers/profile_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../widgets/setup/game_options.dart';
 import '../../widgets/ui/controls.dart';
+import 'open_match.dart';
 
 class GameLobbyScreen extends ConsumerStatefulWidget {
   final Map<String, dynamic> config;
@@ -65,12 +66,12 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
         'difficulty': _options.difficulty,
       };
     });
-    context.push('/game', extra: {
-      'playerConfigs': players,
-      'gameMode': _options.mode,
-      'turnTimerSeconds': _options.turnSeconds,
-      'customRules': _options.rules,
-    });
+    openMatch(context, ref, () => {
+          'playerConfigs': players,
+          'gameMode': _options.mode,
+          'turnTimerSeconds': _options.turnSeconds,
+          'customRules': _options.rules,
+        });
   }
 
   @override
@@ -80,6 +81,13 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
           'quick' => 'Quick game',
           _ => 'Play the computer',
         },
+        actions: [
+          IconButton(
+              tooltip: 'How to play',
+              icon: const Icon(Icons.help_outline_rounded),
+              onPressed: () => context.push('/how-to-play')),
+          const SizedBox(width: 8),
+        ],
         bottom: BlockButton.text('Start game', onPressed: _start),
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),

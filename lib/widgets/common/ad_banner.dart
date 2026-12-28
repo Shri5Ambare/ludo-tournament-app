@@ -60,8 +60,11 @@ class _AdBannerState extends ConsumerState<AdBanner> {
     if (!mounted || !_isReady.value || _requested) return;
     _requested = true;
     final width = MediaQuery.sizeOf(context).width - widget.padding.horizontal;
-    final size =
-        await AdSize.getLargeAnchoredAdaptiveBannerAdSize(width.truncate());
+    // The tall banner would push the buttons off a short screen
+    final short = MediaQuery.sizeOf(context).height < 750;
+    final AdSize? size = short
+        ? AdSize.banner
+        : await AdSize.getLargeAnchoredAdaptiveBannerAdSize(width.truncate());
     if (!mounted) return;
     if (size == null) {
       _requested = false;

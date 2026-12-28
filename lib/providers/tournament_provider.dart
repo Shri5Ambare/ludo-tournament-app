@@ -1,5 +1,6 @@
 // lib/providers/tournament_provider.dart
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hive/hive.dart';
 import 'package:uuid/uuid.dart';
 import '../models/tournament_model.dart';
 import '../models/game_models.dart';
@@ -13,7 +14,31 @@ final tournamentProvider =
 });
 
 class TournamentNotifier extends StateNotifier<TournamentState?> {
-  TournamentNotifier() : super(null);
+  static const String _key = 'tournamentInProgress';
+
+  TournamentNotifier() : super(_load());
+
+  static Box? get _box => Hive.isBoxOpen(AppConstants.settingsBox)
+      ? Hive.box(AppConstants.settingsBox)
+      : null;
+
+  static TournamentState? _load() {
+    final m = _box?.get(_key) as Map?;
+    if (m == null) return null;
+    try {
+      return TournamentState.fromMap(m);
+    } catch (_) {
+      return null; // Saved by another version
+    }
+  }
+
+  @override
+  set state(TournamentState? value) {
+    super.state = value;
+    value == null || value.isComplete
+        ? _box?.delete(_key)
+        : _box?.put(_key, value.toMap());
+  }
 
   /// Create and initialize a new tournament
   void createTournament({

@@ -175,6 +175,9 @@ class CupNotifier extends StateNotifier<CupState> {
     ));
   }
 
+  /// Names the next match, so an unfinished one can be continued.
+  String get matchKey => 'cup:${state.week}:${state.round}';
+
   /// Uses a chance and returns the set-up for the next match, or null if there
   /// is nothing to play. Winning gives the chance back.
   Map<String, dynamic>? start({required String name}) {
@@ -187,6 +190,7 @@ class CupNotifier extends StateNotifier<CupState> {
       ..remove(name)
       ..shuffle(Random(state.weekNumber * 10 + state.round));
     return {
+      'matchKey': matchKey,
       'isCup': true,
       'title': round.name,
       'boardId': state.cup.boardId,
@@ -227,8 +231,15 @@ class CupNotifier extends StateNotifier<CupState> {
         cup: played.cup, round: round, through: through, wonCup: wonCup, chances: chances);
   }
 
-  /// The player left the match, which costs the chance.
-  void abandon() {
+  /// Picks an unfinished match up again. False if its week or round is over,
+  /// in which case it's just a game.
+  bool carryOn(String? key) {
+    refresh();
+    return _playing = key == matchKey;
+  }
+
+  /// The player left the match for now. It stays saved.
+  void leave() {
     _playing = false;
     refresh();
   }

@@ -18,6 +18,7 @@ PLAY YOUR WAY
 • Pass and play: 2 to 4 people on one phone
 • Quick game: the first to bring 2 pawns home wins
 • Master game: strict rules for experienced players
+• Challenge a friend: same dice, same bot, and the better score wins
 • Weekly cup: four matches, with 10 trophies to collect
 • Three new missions every day
 

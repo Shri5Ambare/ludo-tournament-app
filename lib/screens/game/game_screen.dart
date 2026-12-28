@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shake/shake.dart';
 import '../../core/ads/ad_service.dart';
 import '../../core/constants/app_constants.dart';
+import '../../core/motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/game_models.dart';
 import '../../providers/chat_provider.dart';
@@ -15,6 +16,7 @@ import '../../providers/tournament_provider.dart';
 import '../../widgets/board/ludo_board_widget.dart';
 import '../../widgets/common/game_chat_widget.dart';
 import '../../widgets/game/player_plate.dart';
+import '../../widgets/ui/controls.dart';
 
 class GameScreen extends ConsumerStatefulWidget {
   final Map<String, dynamic> config;
@@ -56,6 +58,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             customRules: widget.config['customRules'] as CustomRules? ??
                 const CustomRules(),
             isOnline: widget.config['isOnline'] as bool? ?? false,
+            fastBots: ref.read(settingsProvider).fastBots,
             roomId: widget.config['roomId'] as String?,
           );
       _shakeDetector = ShakeDetector.autoStart(
@@ -109,6 +112,11 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       'tournamentGroupIndex': _groupIndex,
       'isFinals': _isFinals,
       'coins': won ? ProfileNotifier.winCoins : 0,
+      'adCoins': !counts
+          ? 0
+          : won
+              ? ProfileNotifier.winCoins
+              : ProfileNotifier.lossAdCoins,
       'gameConfig': widget.config,
     });
   }
@@ -191,6 +199,13 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                           onTap: ref.read(gameProvider.notifier).rollDice,
                           child: _prompt(s),
                         ),
+                        if (s.onlyBotsLeft)
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(48, 0, 48, 12),
+                            child: BlockButton.text('See results',
+                                onPressed:
+                                    ref.read(gameProvider.notifier).skipToResult),
+                          ),
                       ]),
                     ),
                   ),
@@ -240,6 +255,17 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               style: AppType.display(fontSize: 22, color: AppColors.cotton)),
         ),
         if (s.isOnline) const ChatFab(),
+        if (!s.isOnline && s.players.any((p) => p.isAI))
+          IconButton(
+            tooltip: s.fastBots ? 'Bots: fast. Slow them down' : 'Bots: normal. Speed them up',
+            isSelected: s.fastBots,
+            icon: const Icon(Icons.fast_forward_rounded),
+            color: s.fastBots ? AppColors.marigold : AppColors.cotton,
+            onPressed: () {
+              ref.read(gameProvider.notifier).setFastBots(!s.fastBots);
+              ref.read(settingsProvider.notifier).setFastBots(!s.fastBots);
+            },
+          ),
         IconButton(
           tooltip: soundOn ? 'Turn sound off' : 'Turn sound on',
           icon: Icon(soundOn ? Icons.volume_up_rounded : Icons.volume_off_rounded),
@@ -264,6 +290,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       mirrored: mirrored,
       dieValue: s.lastDiceValue,
       rolling: s.isRolling,
+      pace: Motion.paceOf(s),
       timeLeft: active && !s.isBusy && !p.isAI
           ? s.remainingTurnSeconds / s.turnTimeSeconds
           : null,
@@ -278,9 +305,12 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     final people = s.players.where((p) => !p.isAI).length;
     final String now;
     if (s.isFinished) {
-      now = '${s.rankedPlayers.first.name} wins!';
+      final winner = s.rankedPlayers.first.name;
+      now = winner == 'You' ? 'You win!' : '$winner wins!';
+    } else if (s.onlyBotsLeft) {
+      now = people > 1 ? 'Only bots are left' : 'You finished in place ${s.players.firstWhere((p) => !p.isAI).rank}';
     } else if (s.isRolling) {
-      now = p.isAI || people > 1 ? '${p.name} rolls' : 'Rolling';
+      now = p.isAI ? "${p.name}'s turn" : 'Rolling';
     } else if (p.isAI) {
       now = "${p.name}'s turn";
     } else if (s.phase == GamePhase.moving) {

@@ -12,12 +12,25 @@
 
 set -e
 
-SUPABASE_URL="${SUPABASE_URL:-https://YOUR_PROJECT.supabase.co}"
-SUPABASE_ANON_KEY="${SUPABASE_ANON_KEY:-YOUR_ANON_KEY}"
 OUT_DIR="build/apk"
 MODE="${1:-both}"
 
-DART_DEFINES="--dart-define=SUPABASE_URL=$SUPABASE_URL --dart-define=SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY"
+# Only override the app's own Supabase project when one is given
+DART_DEFINES=""
+if [ -n "$SUPABASE_URL" ]; then
+  DART_DEFINES="--dart-define=SUPABASE_URL=$SUPABASE_URL --dart-define=SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY"
+fi
+
+check_release() {
+  if [ ! -f "android/key.properties" ]; then
+    echo "⚠️  No android/key.properties: signing with the debug key."
+    echo "   Fine for testing. Google Play will refuse it. See SETUP.md, section 5."
+  fi
+  if grep -q "admobAppId=ca-app-pub-3940256099942544" android/gradle.properties ||
+     grep -q "_live[A-Za-z]*Id = '';" lib/core/ads/ad_config.dart; then
+    echo "⚠️  Some AdMob IDs are still Google's test IDs, so those ads earn nothing. See SETUP.md, section 6."
+  fi
+}
 
 mkdir -p "$OUT_DIR"
 
@@ -48,11 +61,7 @@ build_release() {
   echo ""
   echo "▶ Building RELEASE APK..."
 
-  # Check keystore exists
-  if [ ! -f "android/keystore/release.jks" ]; then
-    echo "⚠️  No keystore found — building with debug signing"
-    echo "   Run: keytool -genkey -v -keystore android/keystore/release.jks ..."
-  fi
+  check_release
 
   flutter build apk --release $DART_DEFINES
 
@@ -79,6 +88,7 @@ build_release() {
 build_aab() {
   echo ""
   echo "▶ Building Release AAB (Play Store)..."
+  check_release
   flutter build appbundle --release $DART_DEFINES
 
   SRC="build/app/outputs/bundle/release/app-release.aab"

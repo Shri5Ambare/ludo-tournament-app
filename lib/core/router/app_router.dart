@@ -18,6 +18,7 @@ import '../../screens/tournament/tournament_bracket_screen.dart';
 import '../../screens/online/online_auth_screen.dart';
 import '../../screens/online/online_lobby_screen.dart';
 import '../../screens/settings/settings_screen.dart';
+import '../../screens/settings/privacy_screen.dart';
 import '../../screens/settings/profile_screen.dart';
 import '../../screens/social/friends_screen.dart';
 import '../../screens/social/spectator_screen.dart';
@@ -121,6 +122,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/settings',
         name: 'settings',
         builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: '/privacy',
+        name: 'privacy',
+        builder: (context, state) => const PrivacyScreen(),
       ),
       GoRoute(
         path: '/profile',

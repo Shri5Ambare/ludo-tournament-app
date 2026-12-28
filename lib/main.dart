@@ -6,6 +6,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/ads/ad_service.dart';
+import 'core/constants/app_constants.dart';
 import 'core/theme/app_theme.dart';
 import 'core/router/app_router.dart';
 import 'models/player_profile.dart';
@@ -37,14 +38,15 @@ void main() async {
   await Hive.openBox<TournamentModel>('tournaments');
   await Hive.openBox('settings');
 
-  // Initialize Supabase (credentials via --dart-define or hardcoded in supabase_service.dart)
-  await Supabase.initialize(
-    url: kSupabaseUrl,
-    anonKey: kSupabaseAnonKey,
-    realtimeClientOptions: const RealtimeClientOptions(
-      eventsPerSecond: 40,
-    ),
-  );
+  if (AppConstants.onlineEnabled) {
+    await Supabase.initialize(
+      url: kSupabaseUrl,
+      anonKey: kSupabaseAnonKey,
+      realtimeClientOptions: const RealtimeClientOptions(
+        eventsPerSecond: 40,
+      ),
+    );
+  }
 
   final container = ProviderContainer();
   runApp(

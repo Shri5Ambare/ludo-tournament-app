@@ -3,10 +3,10 @@ import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../core/ads/ad_service.dart';
 import '../../core/constants/board_paths.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/profile_provider.dart';
+import '../../widgets/common/reward_ad_button.dart';
 import '../../widgets/ui/controls.dart';
 import '../../widgets/ui/pawn.dart';
 import '../../widgets/ui/weave.dart';
@@ -21,11 +21,12 @@ class ResultScreen extends ConsumerStatefulWidget {
 
 class _ResultScreenState extends ConsumerState<ResultScreen> {
   final _confetti = ConfettiController(duration: const Duration(seconds: 2));
-  bool _doubled = false;
+  bool _watched = false;
 
   bool get _isTournament => widget.results['isTournamentGame'] as bool? ?? false;
   bool get _isFinals => widget.results['isFinals'] as bool? ?? false;
   int get _coins => widget.results['coins'] as int? ?? 0;
+  int get _adCoins => widget.results['adCoins'] as int? ?? 0;
 
   /// A rank of 0 means "didn't finish", so it sorts last rather than first.
   static int _rankOf(Map p) {
@@ -53,13 +54,6 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
 
   Color _color(Map p) => BoardPaths.playerColors[p['color'] as int? ?? 0];
 
-  Future<void> _doubleCoins() async {
-    final earned = await ref.read(adServiceProvider).showRewarded();
-    if (!earned || !mounted) return;
-    ref.read(profileProvider.notifier).addCoins(_coins);
-    setState(() => _doubled = true);
-  }
-
   @override
   Widget build(BuildContext context) {
     final winner = _ranking.isEmpty ? null : _ranking.first;
@@ -67,8 +61,8 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
     final subtitle = _isFinals
         ? 'Tournament champion'
         : _isTournament
-            ? 'Wins group ${String.fromCharCode(65 + group)} and goes to the final'
-            : 'Wins the game';
+            ? 'Winner of group ${String.fromCharCode(65 + group)}, through to the final'
+            : 'Winner';
     return PopScope(
       canPop: !_isTournament,
       onPopInvokedWithResult: (didPop, _) {
@@ -86,7 +80,7 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
                     if (winner != null) _winner(winner, subtitle),
                     const SizedBox(height: 20),
                     for (final p in _ranking.skip(1)) _row(p),
-                    if (_coins > 0) _reward(),
+                    if (_coins + _adCoins > 0) _reward(),
                   ],
                 ),
               ),
@@ -172,27 +166,25 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
       );
 
   Widget _reward() {
-    final ads = ref.read(adServiceProvider);
+    final earned = _coins + (_watched ? _adCoins : 0);
     return Padding(
       padding: const EdgeInsets.only(top: 18),
       child: Column(children: [
-        Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
-          Text('You earned ',
-              style: AppType.body(fontSize: 17, color: AppColors.cotton)),
-          CoinCount(_doubled ? _coins * 2 : _coins),
-        ]),
-        if (!_doubled)
-          ValueListenableBuilder<bool>(
-            valueListenable: ads.rewardedReady,
-            builder: (_, ready, __) => !ready
-                ? const SizedBox.shrink()
-                : Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: BlockButton.text('Watch an ad to double it',
-                        color: AppColors.cotton,
-                        icon: Icons.play_circle_fill_rounded,
-                        onPressed: _doubleCoins),
-                  ),
+        if (earned > 0)
+          Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+            Text('You earned ',
+                style: AppType.body(fontSize: 17, color: AppColors.cotton)),
+            CoinCount(earned),
+          ]),
+        if (!_watched && _adCoins > 0)
+          RewardAdButton(
+            label: _coins > 0
+                ? 'Watch an ad to double it'
+                : 'Watch an ad for $_adCoins coins',
+            onEarned: () {
+              ref.read(profileProvider.notifier).addCoins(_adCoins);
+              setState(() => _watched = true);
+            },
           ),
       ]),
     );

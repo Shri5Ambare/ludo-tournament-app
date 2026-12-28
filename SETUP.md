@@ -232,72 +232,41 @@ Yatra One and Mukta are included in `assets/fonts/` with their open font licence
 ### Debug APK
 
 ```bash
-flutter build apk --debug \
-  --dart-define=SUPABASE_URL=https://xxxx.supabase.co \
-  --dart-define=SUPABASE_ANON_KEY=eyJhbGciOi...
+flutter build apk --debug
 # → build/app/outputs/flutter-apk/app-debug.apk
 ```
 
-### Generate Release Keystore (once)
+### Your signing key (once)
+
+Google Play needs every version of the app signed with the same key. Make it once:
 
 ```bash
 mkdir -p android/keystore
-keytool -genkey -v \
-  -keystore android/keystore/release.jks \
-  -alias ludo_tournament \
-  -keyalg RSA -keysize 2048 -validity 10000 \
-  -storepass YOUR_STORE_PASS \
-  -keypass YOUR_KEY_PASS \
-  -dname "CN=SSiT Nexus,OU=Mobile,O=SSiT Nexus,L=Kathmandu,ST=Bagmati,C=NP"
+keytool -genkey -v -keystore android/keystore/release.jks \
+  -alias ludo_tournament -keyalg RSA -keysize 2048 -validity 10000
 ```
 
-Create `android/key.properties` (**add to `.gitignore`**):
-```properties
-storePassword=YOUR_STORE_PASS
-keyPassword=YOUR_KEY_PASS
-keyAlias=ludo_tournament
-storeFile=../keystore/release.jks
+`keytool` asks for a password and your details. Then:
+
+```bash
+cp android/key.properties.example android/key.properties   # and fill in the passwords
 ```
 
-Add to `android/app/build.gradle` (inside `android {}`):
-```groovy
-def keystoreProperties = new Properties()
-def kpFile = rootProject.file('key.properties')
-if (kpFile.exists()) keystoreProperties.load(new FileInputStream(kpFile))
+Release builds now use your key. **Back up `release.jks` and the password somewhere safe, outside this project.** Neither is ever committed to git. When you first upload, keep Play App Signing switched on, so Google can help if you lose this key.
 
-signingConfigs {
-    release {
-        keyAlias     keystoreProperties['keyAlias']
-        keyPassword  keystoreProperties['keyPassword']
-        storeFile    keystoreProperties['storeFile'] ? file(keystoreProperties['storeFile']) : null
-        storePassword keystoreProperties['storePassword']
-    }
-}
-buildTypes {
-    release {
-        signingConfig signingConfigs.release
-        minifyEnabled true
-        shrinkResources true
-        proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-    }
-}
-```
+For each update, raise the number after `+` in `version:` in `pubspec.yaml`.
 
 ### Release APK
 
 ```bash
-flutter build apk --release \
-  --dart-define=SUPABASE_URL=https://xxxx.supabase.co \
-  --dart-define=SUPABASE_ANON_KEY=eyJhbGciOi...
+flutter build apk --release
 # → build/app/outputs/flutter-apk/app-release.apk
 ```
 
 ### Play Store Bundle (AAB)
 
 ```bash
-flutter build appbundle --release \
-  --dart-define=SUPABASE_URL=https://xxxx.supabase.co \
-  --dart-define=SUPABASE_ANON_KEY=eyJhbGciOi...
+flutter build appbundle --release
 # → build/app/outputs/bundle/release/app-release.aab
 ```
 
@@ -319,9 +288,9 @@ Only release builds use your live IDs. **Never tap your own live ads**: it can g
 
 | Ad | Where | Limit |
 |----|-------|-------|
-| Banner | Home, Leaderboard | – |
+| Banner | Home, Boards | – |
 | Full screen | After a game, before the result | Not after the first game of a session, then at most one every 3 minutes |
-| Reward video | Result screen, after beating bots | Only when the player taps to double their coins |
+| Reward video | Result, Daily gift, Boards | Only when the player chooses it. Free coins on Boards: 3 a day |
 
 Change the limits in `lib/core/ads/ad_config.dart`.
 
@@ -331,17 +300,17 @@ In the Play Console, declare that the app contains ads and uses the advertising 
 
 ## 7. ✅ Pre-launch Checklist
 
-- [ ] Supabase URL + anon key configured
-- [ ] SQL schema applied in Supabase SQL Editor
-- [ ] RLS policies applied
-- [ ] Realtime enabled on `game_events`, `room_players`, `spectators`, `game_invites`
-- [ ] Anonymous sign-ins enabled in Auth settings
-- [ ] Live AdMob IDs set, and test ads seen on a real phone first
-- [ ] `applicationId` updated (`android/app/build.gradle`)
-- [ ] Release keystore generated + `key.properties` created
-- [ ] Tested on device: `flutter run --release`
-- [ ] Tested LAN/Hotspot mode
-- [ ] Tested online: create room on one device, join on another
+- [ ] App tried on a real phone, with test ads showing
+- [ ] Signing key made and backed up (section 5)
+- [ ] Live AdMob IDs set (section 6)
+- [ ] `docs/privacy-policy.html` published, and its address added in the Play Console
+- [ ] Store listing filled in from `store/listing.md`
+- [ ] Closed test finished. New personal developer accounts need 12 testers for 14 days
+- [ ] `./build_apk.sh aab` run with no warnings, and the `.aab` uploaded
+
+### Online play
+
+Online, friends and leaderboard screens are hidden because they don't work yet. `AppConstants.onlineEnabled` brings them back. Before turning it on, fix turn syncing, make `supabase/schema.sql` match the app, and update the privacy policy.
 
 ---
 

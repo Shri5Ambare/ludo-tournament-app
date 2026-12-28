@@ -1,0 +1,35 @@
+import 'dart:io';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ludo_tournament_app/core/constants/app_constants.dart';
+
+void main() {
+  test('the web privacy policy says the same as the one in the app', () {
+    final page = File('docs/privacy-policy.html').readAsStringSync();
+    for (final line in File('assets/legal/privacy_policy.txt').readAsLinesSync()) {
+      final text = line.replaceFirst(RegExp(r'^[#-] '), '');
+      if (text.isNotEmpty) expect(page, contains('>$text<'));
+    }
+  });
+
+  test('the app asks for no more permissions than the policy describes', () {
+    final manifest =
+        File('android/app/src/main/AndroidManifest.xml').readAsStringSync();
+    final asked = RegExp(r'uses-permission android:name="android\.permission\.(\w+)"')
+        .allMatches(manifest)
+        .map((m) => m[1]);
+    expect(asked, unorderedEquals(['INTERNET', 'ACCESS_NETWORK_STATE', 'VIBRATE', 'WAKE_LOCK']));
+  });
+
+  test('store listing fits the limits in the Play Console', () {
+    final listing = File('store/listing.md').readAsStringSync();
+    String part(String title) =>
+        listing.split('## $title\n')[1].split('\n## ').first.trim();
+    expect(part('App name').length, lessThanOrEqualTo(30));
+    expect(part('Short description').length, lessThanOrEqualTo(80));
+    expect(part('Full description').length, lessThanOrEqualTo(4000));
+  });
+
+  test('screens that need the server stay hidden', () {
+    expect(AppConstants.onlineEnabled, isFalse);
+  });
+}

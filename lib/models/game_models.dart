@@ -291,6 +291,7 @@ class GameState extends Equatable {
   final String gameMode;
   final int turnTimeSeconds;
   final int remainingTurnSeconds;
+  final bool fastBots;  // bot turns run at Motion.fastPace
   final bool isRolling; // the die is tumbling
   final bool isMoving;  // pawns are travelling
   final CustomRules customRules;
@@ -311,6 +312,7 @@ class GameState extends Equatable {
     this.gameMode = GameMode.classic,
     this.turnTimeSeconds = AppConstants.defaultTurnSeconds,
     this.remainingTurnSeconds = AppConstants.defaultTurnSeconds,
+    this.fastBots = false,
     this.isRolling = false,
     this.isMoving = false,
     this.customRules = const CustomRules(),
@@ -321,6 +323,13 @@ class GameState extends Equatable {
   Player get currentPlayer => players[currentPlayerIndex];
   bool get isFinished => phase == GamePhase.finished;
   bool get isBusy => isRolling || isMoving;
+
+  /// Everyone at this phone has finished and only bots are still playing.
+  bool get onlyBotsLeft =>
+      !isOnline &&
+      !isFinished &&
+      players.any((p) => !p.isAI) &&
+      players.every((p) => p.isAI || p.hasFinished);
 
   List<Player> get rankedPlayers {
     final finished = players.where((p) => p.hasFinished || p.rank > 0).toList()
@@ -341,6 +350,7 @@ class GameState extends Equatable {
     List<String>? eventLog,
     int? winnerId,
     int? remainingTurnSeconds,
+    bool? fastBots,
     bool? isRolling,
     bool? isMoving,
     CustomRules? customRules,
@@ -361,6 +371,7 @@ class GameState extends Equatable {
       gameMode: gameMode,
       turnTimeSeconds: turnTimeSeconds,
       remainingTurnSeconds: remainingTurnSeconds ?? this.remainingTurnSeconds,
+      fastBots: fastBots ?? this.fastBots,
       isRolling: isRolling ?? this.isRolling,
       isMoving: isMoving ?? this.isMoving,
       customRules: customRules ?? this.customRules,
@@ -373,6 +384,6 @@ class GameState extends Equatable {
   List<Object?> get props => [
         players, currentPlayerIndex, diceValue, hasRolled,
         phase, movableTokenIds, consecutiveSixes, lastDiceValue, winnerId,
-        customRules, isRolling, isMoving,
+        customRules, fastBots, isRolling, isMoving,
       ];
 }

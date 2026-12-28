@@ -16,6 +16,7 @@ class PlayerPlate extends StatelessWidget {
   final bool mirrored; // right-hand corners read right to left
   final int dieValue;
   final bool rolling;
+  final double pace;
   final double? timeLeft; // 0..1, null when no one is being timed
   final int secondsLeft;
   final VoidCallback? onRoll;
@@ -27,6 +28,7 @@ class PlayerPlate extends StatelessWidget {
     required this.mirrored,
     required this.dieValue,
     required this.rolling,
+    this.pace = 1,
     required this.timeLeft,
     required this.secondsLeft,
     required this.onRoll,
@@ -120,7 +122,7 @@ class PlayerPlate extends StatelessWidget {
 
   Widget _dieSlot() => Semantics(
         label: rolling || dieValue == 0 ? null : 'Die shows $dieValue',
-        child: Die(value: dieValue, rolling: rolling, size: 52),
+        child: Die(value: dieValue, rolling: rolling, pace: pace, size: 52),
       );
 }
 

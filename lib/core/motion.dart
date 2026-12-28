@@ -9,11 +9,13 @@ class PawnMotion {
   final List<int> steps; // positions visited, starting where the pawn stood
   final Duration start;
   final bool hops; // false when a cut pawn slides home
+  final double pace;
 
-  const PawnMotion(this.playerIndex, this.tokenId, this.steps, this.start, this.hops);
+  const PawnMotion(this.playerIndex, this.tokenId, this.steps, this.start,
+      this.hops, this.pace);
 
   Duration get length =>
-      hops ? Motion.hop * (steps.length - 1) : Motion.slideHome;
+      (hops ? Motion.hop * (steps.length - 1) : Motion.slideHome) * pace;
   Duration get end => start + length;
 }
 
@@ -27,8 +29,15 @@ class Motion {
   static const Duration slideHome = Duration(milliseconds: 380);
   static const Duration botThinks = Duration(milliseconds: 450);
 
+  static const double fastPace = .4;
+
+  /// Multiplies every duration in the current player's turn.
+  static double paceOf(GameState s) =>
+      s.fastBots && s.currentPlayer.isAI ? fastPace : 1;
+
   static List<PawnMotion> between(GameState before, GameState after) {
     if (before.players.length != after.players.length) return const [];
+    final pace = paceOf(before);
     final forward = <PawnMotion>[];
     final sentHome = <(int, int, int)>[];
     for (final p in after.players) {
@@ -39,7 +48,7 @@ class Motion {
           sentHome.add((p.index, now.id, was.position));
         } else {
           forward.add(PawnMotion(
-              p.index, now.id, _path(was, now), Duration.zero, true));
+              p.index, now.id, _path(was, now), Duration.zero, true, pace));
         }
       }
     }
@@ -48,7 +57,7 @@ class Motion {
     return [
       ...forward,
       for (final (player, token, from) in sentHome)
-        PawnMotion(player, token, [from, -1], landed, false),
+        PawnMotion(player, token, [from, -1], landed, false, pace),
     ];
   }
 

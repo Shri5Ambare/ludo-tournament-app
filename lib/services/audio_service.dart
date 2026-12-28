@@ -23,13 +23,14 @@ class AudioService {
   bool soundEnabled = true;
   bool vibrationEnabled = true;
 
-  Future<void> playDiceRoll() {
+  Future<void> playDiceRoll({bool fast = false}) {
     if (vibrationEnabled) HapticFeedback.mediumImpact();
-    return _play(_main, 'dice_roll');
+    return _play(_main, fast ? 'dice_roll_fast' : 'dice_roll');
   }
 
   /// One wooden tap per square, timed to match Motion.hop.
-  Future<void> playHops(int count) => _play(_main, 'hop_${count.clamp(1, 6)}');
+  Future<void> playHops(int count, {bool fast = false}) =>
+      _play(_main, '${fast ? 'hop_fast' : 'hop'}_${count.clamp(1, 6)}');
 
   Future<void> playTokenCut() {
     if (vibrationEnabled) HapticFeedback.heavyImpact();

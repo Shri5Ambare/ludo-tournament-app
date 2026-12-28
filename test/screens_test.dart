@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ludo_tournament_app/core/ads/ad_service.dart';
 import 'package:ludo_tournament_app/core/theme/app_theme.dart';
 import 'package:ludo_tournament_app/models/game_models.dart';
 import 'package:ludo_tournament_app/models/tournament_model.dart';
@@ -15,6 +16,7 @@ import 'package:ludo_tournament_app/screens/home/daily_reward_screen.dart';
 import 'package:ludo_tournament_app/screens/home/home_screen.dart';
 import 'package:ludo_tournament_app/screens/home/leaderboard_screen.dart';
 import 'package:ludo_tournament_app/screens/home/shop_screen.dart';
+import 'package:ludo_tournament_app/screens/settings/privacy_screen.dart';
 import 'package:ludo_tournament_app/screens/settings/profile_screen.dart';
 import 'package:ludo_tournament_app/screens/settings/settings_screen.dart';
 import 'package:ludo_tournament_app/screens/tournament/tournament_bracket_screen.dart';
@@ -27,6 +29,24 @@ import 'package:shared_preferences/shared_preferences.dart';
 class FakeAudio implements AudioService {
   @override
   dynamic noSuchMethod(Invocation invocation) => Future<void>.value();
+}
+
+class FakeAds implements AdService {
+  @override
+  final ValueNotifier<bool> isReady = ValueNotifier(false);
+  @override
+  final ValueNotifier<bool> privacyOptionsRequired = ValueNotifier(true);
+  @override
+  final ValueNotifier<bool> rewardedReady = ValueNotifier(true);
+  bool watchToTheEnd = true;
+  @override
+  Future<bool> showRewarded() async => watchToTheEnd;
+  @override
+  void preload() {}
+  @override
+  void preloadInterstitial() {}
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
 }
 
 class FakeOnline implements SupabaseService {
@@ -59,12 +79,14 @@ void main() {
         {'name': _longName, 'rank': 1, 'color': 0},
       ],
       'coins': 100,
+      'adCoins': 100,
     }),
     'daily gift': const DailyRewardScreen(),
     'boards': const ShopScreen(),
     'leaders': const LeaderboardScreen(),
     'profile': const ProfileScreen(),
     'settings': const SettingsScreen(),
+    'privacy': const PrivacyScreen(),
     'tournament setup': const TournamentSetupScreen(),
     'bracket': const TournamentBracketScreen(tournamentId: ''),
     'history': const TournamentHistoryScreen(),
@@ -83,6 +105,7 @@ void main() {
         final container = ProviderContainer(overrides: [
           audioServiceProvider.overrideWithValue(FakeAudio()),
           supabaseServiceProvider.overrideWithValue(FakeOnline()),
+          adServiceProvider.overrideWithValue(FakeAds()),
         ]);
         addTearDown(container.dispose);
         container.read(tournamentProvider.notifier).createTournament(
@@ -98,7 +121,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 500));
         expect(tester.takeException(), isNull);
         if (name == 'result') {
-          expect(find.text('Wins the game'), findsOneWidget);
+          expect(find.text('Winner'), findsOneWidget);
           expect(tester.getTopLeft(find.text(_longName)).dy,
               lessThan(tester.getTopLeft(find.text('Loser')).dy));
         }
@@ -129,5 +152,103 @@ void main() {
     expect(boards.buy(neon), isTrue);
     expect(boards.buy(neon), isTrue);
     expect(container.read(profileProvider).coins, 100);
+  });
+
+  group('reward ads', () {
+    late FakeAds ads;
+    late ProviderContainer container;
+    int coins() => container.read(profileProvider).coins;
+
+    Future<void> open(WidgetTester tester, Widget screen) async {
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      ads = FakeAds();
+      container = ProviderContainer(
+          overrides: [adServiceProvider.overrideWithValue(ads)]);
+      addTearDown(container.dispose);
+      await tester.pumpWidget(UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(theme: AppTheme.theme, home: screen)));
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    Future<void> close(WidgetTester tester) async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 5));
+    }
+
+    testWidgets('a loss offers coins once, and only for a finished video', (tester) async {
+      await open(tester, const ResultScreen(results: {
+        'players': [
+          {'name': 'Bot 1', 'rank': 1, 'color': 2},
+          {'name': 'You', 'rank': 2, 'color': 0},
+        ],
+        'coins': 0,
+        'adCoins': 50,
+      }));
+      final offer = find.text('Watch an ad for 50 coins');
+      ads.watchToTheEnd = false;
+      await tester.tap(offer);
+      await tester.pump();
+      expect(coins(), 200);
+
+      ads.watchToTheEnd = true;
+      await tester.tap(offer);
+      await tester.pump();
+      await tester.pump();
+      expect(coins(), 250);
+      expect(offer, findsNothing);
+      await close(tester);
+    });
+
+    testWidgets('no offer appears when no ad is available', (tester) async {
+      await open(tester, const ShopScreen());
+      expect(find.text('Watch an ad for 50 coins'), findsOneWidget);
+      ads.rewardedReady.value = false;
+      await tester.pump();
+      expect(find.text('Watch an ad for 50 coins'), findsNothing);
+    });
+
+    testWidgets('free coins run out after three a day', (tester) async {
+      await open(tester, const ShopScreen());
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(find.text('Watch an ad for 50 coins'));
+        await tester.pump();
+        await tester.pump();
+      }
+      expect(coins(), 350);
+      expect(find.text('Watch an ad for 50 coins'), findsNothing);
+    });
+
+    testWidgets('a missed day can be rescued, and the gift doubled', (tester) async {
+      final now = DateTime.now();
+      final missed = DateTime(now.year, now.month, now.day - 2);
+      SharedPreferences.setMockInitialValues({
+        'loginStreak': 3,
+        'lastClaimDate': missed.toIso8601String().substring(0, 10),
+      });
+      await open(tester, const DailyRewardScreen());
+      expect(find.text('Take 50 coins'), findsOneWidget);
+      await tester.tap(find.text('Watch an ad to keep your 3-day streak'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Take 125 coins'));
+      await tester.pumpAndSettle();
+      expect(coins(), 325);
+      await tester.scrollUntilVisible(find.text('Watch an ad for 125 more'), 200);
+      await tester.tap(find.text('Watch an ad for 125 more'));
+      await tester.pumpAndSettle();
+      expect(coins(), 450);
+      expect(find.text('Watch an ad for 125 more'), findsNothing);
+      expect((await SharedPreferences.getInstance()).getInt('loginStreak'), 4);
+    });
+  });
+
+  test('a streak can be rescued only after missing exactly one day', () {
+    final now = DateTime(2026, 3, 10, 9);
+    expect(DailyGift.rescuable(4, DateTime(2026, 3, 8), now), 4);
+    expect(DailyGift.rescuable(4, DateTime(2026, 3, 9), now), 0);
+    expect(DailyGift.rescuable(4, DateTime(2026, 3, 7), now), 0);
+    expect(DailyGift.rescuable(7, DateTime(2026, 3, 8), now), 0);
   });
 }

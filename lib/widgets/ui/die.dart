@@ -9,7 +9,9 @@ class Die extends StatefulWidget {
   final int value; // 0 shows a one, for a die that hasn't been thrown
   final bool rolling;
   final double size;
-  const Die({super.key, required this.value, this.rolling = false, this.size = 56});
+  final double pace; // shortens the tumble when bots play fast
+  const Die(
+      {super.key, required this.value, this.rolling = false, this.size = 56, this.pace = 1});
 
   @override
   State<Die> createState() => _DieState();
@@ -22,13 +24,17 @@ class _DieState extends State<Die> with SingleTickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    if (widget.rolling) _c.forward(from: 0);
+    if (widget.rolling) {
+      _c.duration = Motion.roll * widget.pace;
+      _c.forward(from: 0);
+    }
   }
 
   @override
   void didUpdateWidget(Die old) {
     super.didUpdateWidget(old);
     if (widget.rolling && !old.rolling) {
+      _c.duration = Motion.roll * widget.pace;
       _c.forward(from: MediaQuery.disableAnimationsOf(context) ? 1 : 0);
     }
   }

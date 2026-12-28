@@ -177,8 +177,7 @@ class _ChallengeScreenState extends ConsumerState<ChallengeScreen> {
                     style: AppType.body(fontSize: 18, fontWeight: FontWeight.w800)),
               ),
               const SizedBox(width: 12),
-              Flexible(
-                flex: 2,
+              Expanded(
                 child: Text(challengeScore(score),
                     textAlign: TextAlign.end, style: AppType.body(fontSize: 16, height: 1.3)),
               ),

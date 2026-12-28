@@ -5,6 +5,7 @@
 #   ./build_apk.sh                           # build both
 #   ./build_apk.sh debug                     # debug only
 #   ./build_apk.sh release                   # release only
+#   ./build_apk.sh test                      # release build with test ads, for your own phone
 #   SUPABASE_URL=https://xxx.supabase.co \
 #   SUPABASE_ANON_KEY=eyJhb... ./build_apk.sh
 #
@@ -21,14 +22,20 @@ if [ -n "$SUPABASE_URL" ]; then
   DART_DEFINES="--dart-define=SUPABASE_URL=$SUPABASE_URL --dart-define=SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY"
 fi
 
+# Real ads only go into builds signed for Google Play. "test" makes a build
+# with test ads even when the signing key is there.
+if [ "$MODE" = "test" ] || [ ! -f "android/key.properties" ]; then
+  DART_DEFINES="$DART_DEFINES --dart-define=TEST_ADS=true"
+  ADS="test ads (safe to tap)"
+else
+  ADS="REAL ads: never tap them yourself"
+fi
+
 check_release() {
+  echo "   Ads: $ADS"
   if [ ! -f "android/key.properties" ]; then
     echo "⚠️  No android/key.properties: signing with the debug key."
     echo "   Fine for testing. Google Play will refuse it. See SETUP.md, section 5."
-  fi
-  if grep -q "admobAppId=ca-app-pub-3940256099942544" android/gradle.properties ||
-     grep -q "_live[A-Za-z]*Id = '';" lib/core/ads/ad_config.dart; then
-    echo "⚠️  Some AdMob IDs are still Google's test IDs, so those ads earn nothing. See SETUP.md, section 6."
   fi
 }
 
@@ -103,13 +110,13 @@ build_aab() {
 # ── Run selected builds ────────────────────────────────────────────────────────
 case "$MODE" in
   debug)   build_debug ;;
-  release) build_release ;;
+  release|test) build_release ;;
   aab)     build_aab ;;
   both)    build_debug; build_release ;;
   all)     build_debug; build_release; build_aab ;;
   *)
     echo "Unknown mode: $MODE"
-    echo "Usage: $0 [debug|release|aab|both|all]"
+    echo "Usage: $0 [test|debug|release|aab|both|all]"
     exit 1
     ;;
 esac

@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive/hive.dart';
+import '../core/l10n/words.dart';
 import '../core/constants/app_constants.dart';
 import '../game_engine/challenge.dart';
 import '../models/game_models.dart';
@@ -108,7 +109,7 @@ class ChallengesNotifier extends StateNotifier<List<Challenge>> {
     if (code == null) return JoinResult.notFound;
     final fresh = Challenge(seed: code.seed, gameMode: code.gameMode);
     final known = find(fresh.matchKey);
-    final name = code.name ?? 'A friend';
+    final name = code.name ?? tr('A friend');
     if (known != null && known.myScore == code.score && name == myName) {
       return JoinResult.own;
     }
@@ -128,7 +129,7 @@ class ChallengesNotifier extends StateNotifier<List<Challenge>> {
       'gameMode': c.gameMode,
       'playerConfigs': [
         {'name': name, 'type': PlayerType.human},
-        {'name': 'Bot', 'type': PlayerType.ai, 'difficulty': AIDifficulty.medium},
+        {'name': tr('Bot'), 'type': PlayerType.ai, 'difficulty': AIDifficulty.medium},
       ],
     };
   }

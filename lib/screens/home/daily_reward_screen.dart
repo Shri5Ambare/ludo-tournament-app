@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/l10n/words.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/daily_gift_provider.dart';
 import '../../providers/profile_provider.dart';
@@ -102,10 +103,10 @@ class _DailyRewardScreenState extends ConsumerState<DailyRewardScreen> {
       bottom: _loading
           ? null
           : BlockButton.text(
-              _openedToday ? 'Come back tomorrow' : 'Take ${DailyGift.coins[_claimed]} coins',
+              _openedToday ? 'Come back tomorrow' : tr('Take {n} coins', {'n': DailyGift.coins[_claimed]}),
               onPressed: _openedToday ? null : _claim),
       child: ListView(padding: const EdgeInsets.fromLTRB(20, 20, 20, 24), children: [
-        Text('Open the app seven days in a row and the gift grows each day. Miss a day and it starts again.',
+        Text(tr('Open the app seven days in a row and the gift grows each day. Miss a day and it starts again.'),
             style: AppType.body(fontSize: 17, color: AppColors.inkSoft, height: 1.4)),
         const SizedBox(height: 16),
         if (_rescuable > 0)
@@ -113,7 +114,7 @@ class _DailyRewardScreenState extends ConsumerState<DailyRewardScreen> {
             padding: const EdgeInsets.only(bottom: 16),
             child: RewardAdButton(
               place: 'streak_rescue',
-              label: 'Watch an ad to keep your $_rescuable-day streak',
+              label: tr('Watch an ad to keep your {n}-day streak', {'n': _rescuable}),
               onEarned: _rescue,
             ),
           ),
@@ -121,7 +122,7 @@ class _DailyRewardScreenState extends ConsumerState<DailyRewardScreen> {
         if (_toDouble > 0)
           RewardAdButton(
             place: 'gift_double',
-            label: 'Watch an ad for $_toDouble more',
+            label: tr('Watch an ad for {n} more', {'n': _toDouble}),
             onEarned: () {
               ref.read(profileProvider.notifier).addCoins(_toDouble);
               setState(() => _toDouble = 0);
@@ -143,14 +144,14 @@ class _DailyRewardScreenState extends ConsumerState<DailyRewardScreen> {
       ),
       child: Row(children: [
         Expanded(
-          child: Text(today ? 'Day ${i + 1}, today' : 'Day ${i + 1}',
+          child: Text(tr(today ? 'Day {n}, today' : 'Day {n}', {'n': i + 1}),
               style: AppType.body(
                   fontSize: 17,
                   fontWeight: today ? FontWeight.w800 : FontWeight.w400,
                   color: today ? AppColors.cotton : AppColors.ink)),
         ),
         if (done)
-          const Icon(Icons.check_rounded, color: AppColors.success, semanticLabel: 'Collected')
+          Icon(Icons.check_rounded, color: AppColors.success, semanticLabel: tr('Collected'))
         else
           CoinCount(DailyGift.coins[i], color: today ? AppColors.cotton : AppColors.ink),
       ]),

@@ -314,13 +314,21 @@ A "remove ads" purchase isn't included: Google doesn't let developers in Nepal r
 
 ---
 
-## 8. ✅ Pre-launch Checklist
+## 8. 🌐 Languages
+
+English text sits in the code, inside `tr('...')`. Its Nepali is in `lib/core/l10n/nepali.dart`: to change a translation, edit the text after the colon and keep parts such as `{name}` and `{n}`. New text needs a line there too, or a test fails.
+
+Players choose a language on the first start and can change it in Settings. The privacy policy is in English only.
+
+---
+
+## 9. ✅ Pre-launch Checklist
 
 - [ ] App tried on a real phone, with test ads showing
 - [ ] Signing key made and backed up (section 5)
 - [ ] European regulations message published in AdMob (section 6)
 - [ ] `docs/privacy-policy.html` published, and its address added in the Play Console
-- [ ] Store listing filled in from `store/listing.md`
+- [ ] Store listing filled in from `store/listing.md`, and in Nepali from `store/listing-ne.md`
 - [ ] Closed test finished. New personal developer accounts need 12 testers for 14 days
 - [ ] `./build_apk.sh aab` run with no warnings, and the `.aab` uploaded
 
@@ -330,7 +338,7 @@ Online, friends and leaderboard screens are hidden because they don't work yet. 
 
 ---
 
-## 9. 🛠️ Useful Commands
+## 10. 🛠️ Useful Commands
 
 ```bash
 flutter run                          # debug

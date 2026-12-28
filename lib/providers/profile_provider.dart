@@ -1,12 +1,18 @@
 // lib/providers/profile_provider.dart
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive/hive.dart';
+import '../core/l10n/words.dart';
 import '../core/constants/app_constants.dart';
 import '../core/theme/collection.dart';
 import '../models/player_profile.dart';
 
 final profileProvider = StateNotifierProvider<ProfileNotifier, PlayerProfile>(
     (ref) => ProfileNotifier());
+
+/// The name to show, which is "You" until the player picks one.
+extension ShownName on PlayerProfile {
+  String get shownName => name == ProfileNotifier.noName ? tr(name) : name;
+}
 
 /// The person who owns this phone: name, record and coins, kept on the device.
 class ProfileNotifier extends StateNotifier<PlayerProfile> {

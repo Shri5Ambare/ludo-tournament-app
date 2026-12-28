@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/l10n/words.dart';
 import '../../core/theme/app_theme.dart';
 
 /// Asks for the player's name. Null if they close it.
@@ -8,7 +9,7 @@ Future<String?> askForName(BuildContext context,
   return showDialog<String>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Text(title),
+      title: Text(tr(title)),
       content: TextField(
         controller: field,
         autofocus: true,
@@ -19,7 +20,7 @@ Future<String?> askForName(BuildContext context,
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(ctx, field.text),
-            child: Text('Save name',
+            child: Text(tr('Save name'),
                 style: AppType.body(fontWeight: FontWeight.w600, color: AppColors.primary))),
       ],
     ),

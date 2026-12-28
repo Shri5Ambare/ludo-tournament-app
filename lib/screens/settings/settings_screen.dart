@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/l10n/words.dart';
 import '../../core/ads/ad_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/collection.dart';
@@ -20,8 +21,8 @@ class SettingsScreen extends ConsumerWidget {
       BuildContext context, SettingsNotifier set, int minutes) async {
     final messenger = ScaffoldMessenger.of(context);
     if (!await set.setReminder(minutes)) {
-      messenger.showSnackBar(const SnackBar(
-          content: Text("Allow notifications for Ludo Tournament in your phone's settings first.")));
+      messenger.showSnackBar(SnackBar(
+          content: Text(tr("Allow notifications for Ludo Tournament in your phone's settings first."))));
     }
   }
 
@@ -32,7 +33,7 @@ class SettingsScreen extends ConsumerWidget {
     final ads = ref.read(adServiceProvider);
     Widget toggle(String label, bool value, VoidCallback onTap) => SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: Text(label, style: AppType.body(fontSize: 17)),
+          title: Text(tr(label), style: AppType.body(fontSize: 17)),
           value: value,
           onChanged: (_) => onTap(),
         );
@@ -40,6 +41,12 @@ class SettingsScreen extends ConsumerWidget {
     return PageFrame(
       title: 'Settings',
       child: ListView(padding: const EdgeInsets.fromLTRB(20, 0, 20, 32), children: [
+        const SectionTitle('Language'),
+        ChoiceBar(
+          options: const [(Words.nepali, 'नेपाली'), (Words.english, 'English')],
+          value: Words.language,
+          onChanged: set.setLanguage,
+        ),
         const SectionTitle('Sound and feel'),
         toggle('Sound effects', s.soundEnabled, set.toggleSound),
         toggle('Vibration', s.vibrationEnabled, set.toggleVibration),
@@ -57,7 +64,7 @@ class SettingsScreen extends ConsumerWidget {
         ),
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Text('Used for new games. You can still change it before each one.',
+          child: Text(tr('Used for new games. You can still change it before each one.'),
               style: AppType.body(fontSize: 15, color: AppColors.inkSoft)),
         ),
         if (ref.read(reminderServiceProvider).isSupported) ...[
@@ -68,9 +75,12 @@ class SettingsScreen extends ConsumerWidget {
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(
-                  'Every day at about ${MaterialLocalizations.of(context).formatTimeOfDay(_time(s.reminderMinutes))}',
+                  tr('Every day at about {time}', {
+                    'time': MaterialLocalizations.of(context)
+                        .formatTimeOfDay(_time(s.reminderMinutes))
+                  }),
                   style: AppType.body(fontSize: 17)),
-              subtitle: Text('Change the time',
+              subtitle: Text(tr('Change the time'),
                   style: AppType.body(fontSize: 15, color: AppColors.inkSoft)),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () async {
@@ -86,9 +96,9 @@ class SettingsScreen extends ConsumerWidget {
         ListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(
-              [for (final kind in CollectionKind.values) s.inUse(kind).label].join(', '),
+              [for (final kind in CollectionKind.values) tr(s.inUse(kind).label)].join(', '),
               style: AppType.body(fontSize: 17)),
-          subtitle: Text('Change the board, pawns or die', style: AppType.body(fontSize: 15, color: AppColors.inkSoft)),
+          subtitle: Text(tr('Change the board, pawns or die'), style: AppType.body(fontSize: 15, color: AppColors.inkSoft)),
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () => context.push('/shop'),
         ),
@@ -99,7 +109,7 @@ class SettingsScreen extends ConsumerWidget {
               ? const SizedBox.shrink()
               : ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: Text('Ad privacy choices', style: AppType.body(fontSize: 17)),
+                  title: Text(tr('Ad privacy choices'), style: AppType.body(fontSize: 17)),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: ads.showPrivacyOptions,
                 ),
@@ -112,18 +122,18 @@ class SettingsScreen extends ConsumerWidget {
         ),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          title: Text('How to play', style: AppType.body(fontSize: 17)),
+          title: Text(tr('How to play'), style: AppType.body(fontSize: 17)),
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () => context.push('/how-to-play'),
         ),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          title: Text('Privacy policy', style: AppType.body(fontSize: 17)),
+          title: Text(tr('Privacy policy'), style: AppType.body(fontSize: 17)),
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () => context.push('/privacy'),
         ),
         const SizedBox(height: 32),
-        Text('Ludo Tournament 1.0.0\nMade in Kathmandu by SSiT Nexus',
+        Text('${tr('Ludo Tournament')} 1.0.0\n${tr('Made in Kathmandu by SSiT Nexus')}',
             style: AppType.body(fontSize: 15, color: AppColors.inkSoft)),
       ]),
     );

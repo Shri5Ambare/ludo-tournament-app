@@ -29,14 +29,16 @@ void main() {
         File('android/app/google-services.json').existsSync());
   });
 
-  test('store listing fits the limits in the Play Console', () {
-    final listing = File('store/listing.md').readAsStringSync();
-    String part(String title) =>
-        listing.split('## $title\n')[1].split('\n## ').first.trim();
-    expect(part('App name').length, lessThanOrEqualTo(30));
-    expect(part('Short description').length, lessThanOrEqualTo(80));
-    expect(part('Full description').length, lessThanOrEqualTo(4000));
-  });
+  for (final file in ['store/listing.md', 'store/listing-ne.md']) {
+    test('$file fits the limits in the Play Console', () {
+      final listing = File(file).readAsStringSync();
+      String part(String title) =>
+          listing.split('## $title\n')[1].split('\n## ').first.trim();
+      expect(part('App name').length, lessThanOrEqualTo(30));
+      expect(part('Short description').length, lessThanOrEqualTo(80));
+      expect(part('Full description').length, lessThanOrEqualTo(4000));
+    });
+  }
 
   test('screens that need the server stay hidden', () {
     expect(AppConstants.onlineEnabled, isFalse);

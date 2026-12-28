@@ -3,6 +3,7 @@ import 'package:confetti/confetti.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/l10n/words.dart';
 import '../../core/constants/board_paths.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/challenge_provider.dart';
@@ -73,10 +74,10 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
     final winner = _ranking.isEmpty ? null : _ranking.first;
     final group = widget.results['tournamentGroupIndex'] as int? ?? 0;
     final subtitle = _isFinals
-        ? 'Tournament champion'
+        ? tr('Tournament champion')
         : _isTournament
-            ? 'Winner of group ${String.fromCharCode(65 + group)}, through to the final'
-            : 'Winner';
+            ? tr('Winner of group {letter}, through to the final', {'letter': groupLetter(group)})
+            : tr('Winner');
     return PopScope(
       canPop: !_isTournament,
       onPopInvokedWithResult: (didPop, _) {
@@ -103,7 +104,7 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
                     if (_missions.isNotEmpty) ...[
                       Padding(
                         padding: const EdgeInsets.only(top: 24, bottom: 10),
-                        child: Text("Today's missions",
+                        child: Text(tr("Today's missions"),
                             style: AppType.display(fontSize: 21, color: AppColors.cotton)),
                       ),
                       for (final m in _missions) MissionRow(m, onTable: true),
@@ -112,7 +113,7 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
                           padding: const EdgeInsets.only(top: 6),
                           child: Row(children: [
                             Expanded(
-                              child: Text('All three done today',
+                              child: Text(tr('All three done today'),
                                   style: AppType.body(
                                       fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.marigold)),
                             ),
@@ -182,33 +183,35 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
   Widget _trophy(CupResult r) => _card(
         art: Trophy(r.cup, size: 190),
         title: r.cup.name,
-        subtitle: 'You won the cup and ${CupNotifier.prize} coins',
+        subtitle: tr('You won the cup and {n} coins', const {'n': CupNotifier.prize}),
       );
 
   Widget _cupLine(CupResult r) {
     if (r.wonCup) return const SizedBox.shrink();
     final next = CupRound.all.indexOf(r.round) + 1;
+    if (r.through) {
+      return _headline(
+          tr("You're through to the {round}", {'round': CupRound.all[next].inText}));
+    }
     final chances = switch (r.chances) {
-      0 => 'No chances left today',
-      1 => '1 chance left today',
-      final n => '$n chances left today',
+      0 => tr('No chances left today'),
+      1 => tr('1 chance left today'),
+      final n => tr('{n} chances left today', {'n': n}),
     };
-    return _headline(r.through
-        ? "You're through to the ${CupRound.all[next].name.toLowerCase()}"
-        : '${r.round.goal} to go through. $chances.');
+    return _headline('${r.round.missed} $chances');
   }
 
   static String _challengeText(Challenge c) {
     final mine = c.myScore ?? 0;
-    final you = 'You finished ${challengeScore(mine)} of the bot';
-    return switch (c.rival) {
-      null => '$you. Can a friend do better?',
-      (final name, final score) when mine > score =>
-        '$you. You beat $name, who was ${challengeScore(score)}.',
+    final rest = switch (c.rival) {
+      null => tr('Can a friend do better?'),
+      (final name, final score) when mine > score => tr('You beat {name}, who was {score}.',
+          {'name': name, 'score': challengeScore(score)}),
       (final name, final score) when mine < score =>
-        '$you. $name was ${challengeScore(score)}.',
-      (final name, _) => '$you, level with $name.',
+        tr('{name} was {score}.', {'name': name, 'score': challengeScore(score)}),
+      (final name, _) => tr('Level with {name}.', {'name': name}),
     };
+    return '${tr('You finished {score} of the bot.', {'score': challengeScore(mine)})} $rest';
   }
 
   Widget _headline(String text) => Padding(
@@ -258,7 +261,7 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
         child: Row(children: [
           SizedBox(
             width: 34,
-            child: Text('${_rankOf(p) == 99 ? _ranking.length : p['rank']}',
+            child: Text(digits(_rankOf(p) == 99 ? _ranking.length : p['rank'] as int),
                 style: AppType.display(fontSize: 26, color: AppColors.marigold)),
           ),
           Pawn(color: _color(p), size: 38),
@@ -280,7 +283,7 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
       child: Column(children: [
         if (earned > 0)
           Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
-            Text('You earned ',
+            Text('${tr('You earned')} ',
                 style: AppType.body(fontSize: 17, color: AppColors.cotton)),
             CoinCount(earned),
           ]),
@@ -289,7 +292,7 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
             place: _coins > 0 ? 'double_win' : 'after_loss',
             label: _coins > 0
                 ? 'Watch an ad to double it'
-                : 'Watch an ad for $_adCoins coins',
+                : tr('Watch an ad for {n} coins', {'n': _adCoins}),
             onEarned: () {
               ref.read(profileProvider.notifier).addCoins(_adCoins);
               setState(() => _watched = true);

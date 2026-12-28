@@ -2,6 +2,7 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/l10n/words.dart';
 import '../../core/constants/board_paths.dart';
 import '../../core/motion.dart';
 import '../../core/theme/app_theme.dart';
@@ -212,7 +213,8 @@ class _LudoBoardWidgetState extends ConsumerState<LudoBoardWidget>
         if (canMove) {
           pawn = Semantics(
             button: true,
-            label: 'Move ${p.colorName.toLowerCase()} pawn ${t.id % 4 + 1}',
+            label: tr('Move {color} pawn {n}',
+                {'color': tr(p.colorName).toLowerCase(), 'n': t.id % 4 + 1}),
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => ref.read(gameProvider.notifier).selectToken(t.id),

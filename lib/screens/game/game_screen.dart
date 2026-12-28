@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shake/shake.dart';
+import '../../core/l10n/words.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/motion.dart';
 import '../../core/theme/app_theme.dart';
@@ -76,8 +77,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                     ?.map((e) => Map<String, dynamic>.from(e as Map))
                     .toList() ??
                 [
-                  {'name': 'You', 'type': PlayerType.human},
-                  {'name': 'Bot 1', 'type': PlayerType.ai},
+                  {'name': tr(ProfileNotifier.noName), 'type': PlayerType.human},
+                  {'name': tr('Bot {n}', const {'n': 1}), 'type': PlayerType.ai},
                 ],
             gameMode: widget.config['gameMode'] as String? ?? GameMode.classic,
             turnTimerSeconds: widget.config['turnTimerSeconds'] as int? ?? 30,
@@ -302,21 +303,21 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   Widget _topBar(GameState s) {
     final soundOn = ref.watch(settingsProvider.select((v) => v.soundEnabled));
     final title = _isCup || _isChallenge
-        ? widget.config['title'] as String
+        ? tr(widget.config['title'] as String)
         : _isFinals
-        ? 'Final'
-        : _groupIndex != null
-            ? 'Group ${String.fromCharCode(65 + _groupIndex!)}'
-            : switch (s.gameMode) {
-                GameMode.quick => 'Quick game',
-                GameMode.master => 'Master game',
-                _ => 'Classic game',
-              };
+            ? tr('Final')
+            : _groupIndex != null
+                ? tr('Group {letter}', {'letter': groupLetter(_groupIndex!)})
+                : switch (s.gameMode) {
+                    GameMode.quick => tr('Quick game'),
+                    GameMode.master => tr('Master game'),
+                    _ => tr('Classic game'),
+                  };
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
       child: Row(children: [
         IconButton(
-          tooltip: 'Leave game',
+          tooltip: tr('Leave game'),
           icon: const Icon(Icons.arrow_back_rounded),
           color: AppColors.cotton,
           onPressed: _confirmExit,
@@ -329,7 +330,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         if (s.isOnline) const ChatFab(),
         if (!s.isOnline && s.players.any((p) => p.isAI))
           IconButton(
-            tooltip: s.fastBots ? 'Bots: fast. Slow them down' : 'Bots: normal. Speed them up',
+            tooltip: tr(s.fastBots ? 'Bots: fast. Slow them down' : 'Bots: normal. Speed them up'),
             isSelected: s.fastBots,
             icon: const Icon(Icons.fast_forward_rounded),
             color: s.fastBots ? AppColors.marigold : AppColors.cotton,
@@ -339,7 +340,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             },
           ),
         IconButton(
-          tooltip: soundOn ? 'Turn sound off' : 'Turn sound on',
+          tooltip: tr(soundOn ? 'Turn sound off' : 'Turn sound on'),
           icon: Icon(soundOn ? Icons.volume_up_rounded : Icons.volume_off_rounded),
           color: AppColors.cotton,
           onPressed: ref.read(settingsProvider.notifier).toggleSound,
@@ -375,7 +376,6 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   Widget _prompt(GameState s) {
     final p = s.currentPlayer;
     final people = s.players.where((p) => !p.isAI).length;
-    final outNeeds = s.customRules.sixBringsCoinOut ? 'a 1 or a 6' : 'a 1';
     final stuck = !p.isAI &&
         !s.isFinished &&
         !s.isRolling &&
@@ -384,17 +384,26 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     final String now;
     if (s.isFinished) {
       final winner = s.rankedPlayers.first.name;
-      now = winner == 'You' ? 'You win!' : '$winner wins!';
+      now = winner == tr(ProfileNotifier.noName)
+          ? tr('You win!')
+          : tr('{name} wins!', {'name': winner});
     } else if (s.onlyBotsLeft) {
-      now = people > 1 ? 'Only bots are left' : 'You finished in place ${s.players.firstWhere((p) => !p.isAI).rank}';
+      now = people > 1
+          ? tr('Only bots are left')
+          : tr('You finished in place {n}',
+              {'n': s.players.firstWhere((p) => !p.isAI).rank});
     } else if (s.isRolling) {
-      now = p.isAI ? "${p.name}'s turn" : 'Rolling';
+      now = p.isAI ? tr("{name}'s turn", {'name': p.name}) : tr('Rolling');
     } else if (p.isAI) {
-      now = "${p.name}'s turn";
+      now = tr("{name}'s turn", {'name': p.name});
     } else if (s.phase == GamePhase.moving) {
-      now = people > 1 ? '${p.name}, choose a pawn' : 'Choose a pawn';
+      now = people > 1
+          ? tr('{name}, choose a pawn', {'name': p.name})
+          : tr('Choose a pawn');
     } else {
-      now = people > 1 ? '${p.name}, tap the die' : 'Tap the die to roll';
+      now = people > 1
+          ? tr('{name}, tap the die', {'name': p.name})
+          : tr('Tap the die to roll');
     }
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 72, minWidth: double.infinity),
@@ -409,7 +418,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         ),
         Text(
             stuck
-                ? 'You need $outNeeds to bring a pawn out'
+                ? tr(s.customRules.sixBringsCoinOut
+                    ? 'You need a 1 or a 6 to bring a pawn out'
+                    : 'You need a 1 to bring a pawn out')
                 : s.isRolling || s.eventLog.isEmpty
                     ? ''
                     : s.eventLog.last,
@@ -429,18 +440,18 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     final leave = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Leave this game?'),
-        content: Text(online
+        title: Text(tr('Leave this game?')),
+        content: Text(tr(online
             ? 'This game will not be saved.'
-            : 'It stays saved. You can continue it from the home screen.'),
+            : 'It stays saved. You can continue it from the home screen.')),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: Text('Keep playing',
+              child: Text(tr('Keep playing'),
                   style: AppType.body(fontWeight: FontWeight.w600, color: AppColors.primary))),
           TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: Text('Leave',
+              child: Text(tr('Leave'),
                   style: AppType.body(fontWeight: FontWeight.w600, color: AppColors.error))),
         ],
       ),

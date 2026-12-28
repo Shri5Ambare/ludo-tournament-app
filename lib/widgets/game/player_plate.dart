@@ -1,6 +1,7 @@
 // lib/widgets/game/player_plate.dart
 import 'dart:math';
 import 'package:flutter/material.dart';
+import '../../core/l10n/words.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/game_models.dart';
 import '../ui/die.dart';
@@ -38,9 +39,9 @@ class PlayerPlate extends StatelessWidget {
   Widget build(BuildContext context) {
     final hurry = timeLeft != null && secondsLeft <= 10;
     final status = player.hasFinished
-        ? 'Place ${player.rank}'
+        ? tr('Place {n}', {'n': player.rank})
         : hurry
-            ? '$secondsLeft s left'
+            ? tr('{n} s left', {'n': secondsLeft})
             : null;
     final children = [
       SizedBox(
@@ -95,7 +96,7 @@ class PlayerPlate extends StatelessWidget {
     final ready = onRoll != null;
     return Semantics(
       button: ready,
-      label: ready ? 'Roll the die, ${player.name}' : null,
+      label: ready ? tr('Roll the die, {name}', {'name': player.name}) : null,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onRoll,
@@ -121,7 +122,7 @@ class PlayerPlate extends StatelessWidget {
   }
 
   Widget _dieSlot() => Semantics(
-        label: rolling || dieValue == 0 ? null : 'Die shows $dieValue',
+        label: rolling || dieValue == 0 ? null : tr('Die shows {n}', {'n': dieValue}),
         child: Die(value: dieValue, rolling: rolling, pace: pace, size: 52),
       );
 }
@@ -134,7 +135,8 @@ class _HomeCount extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        label: '${player.finishedTokenCount} of ${player.tokensToWin} pawns home',
+        label: tr('{n} of {all} pawns home',
+            {'n': player.finishedTokenCount, 'all': player.tokensToWin}),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           for (var i = 0; i < player.tokensToWin; i++)
             Container(

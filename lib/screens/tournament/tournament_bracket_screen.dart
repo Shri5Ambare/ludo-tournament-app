@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/l10n/words.dart';
 import '../../core/constants/board_paths.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/game_models.dart';
@@ -28,7 +29,7 @@ class TournamentBracketScreen extends ConsumerWidget {
           child: Padding(
             padding: const EdgeInsets.all(32),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text('No tournament in progress', style: AppType.display(fontSize: 24)),
+              Text(tr('No tournament in progress'), style: AppType.display(fontSize: 24)),
               const SizedBox(height: 16),
               BlockButton.text('Set one up',
                   onPressed: () => context.go('/tournament/setup')),
@@ -53,7 +54,7 @@ class TournamentBracketScreen extends ConsumerWidget {
             if (!t.isComplete)
               TextButton(
                 onPressed: () => _end(context, ref),
-                child: Text('End it',
+                child: Text(tr('End it'),
                     style: AppType.body(
                         fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.cotton)),
               ),
@@ -68,9 +69,9 @@ class TournamentBracketScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(4, 26, 4, 10),
               child: Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
                 Expanded(
-                    child: Text('Groups',
+                    child: Text(tr('Groups'),
                         style: AppType.display(fontSize: 24, color: AppColors.cotton))),
-                Text('$played of ${t.groups.length} played',
+                Text(tr('{n} of {all} played', {'n': played, 'all': t.groups.length}),
                     style: AppType.body(fontSize: 15, color: const Color(0xFFB9D3D2))),
               ]),
             ),
@@ -125,7 +126,7 @@ class TournamentBracketScreen extends ConsumerWidget {
                 const Icon(Icons.emoji_events_rounded, size: 84, color: AppColors.marigoldDeep),
                 Text(champion.name,
                     textAlign: TextAlign.center, style: AppType.display(fontSize: 38)),
-                Text('Champion of ${t.name}',
+                Text(tr('Champion of {name}', {'name': t.name}),
                     style: AppType.body(fontSize: 17, color: AppColors.inkSoft)),
                 const SizedBox(height: 16),
                 BlockButton.text('New tournament', onPressed: () {
@@ -134,7 +135,7 @@ class TournamentBracketScreen extends ConsumerWidget {
                   context.push('/tournament/setup');
                 }),
               ] else ...[
-                Text('The final', style: AppType.display(fontSize: 28)),
+                Text(tr('The final'), style: AppType.display(fontSize: 28)),
                 const SizedBox(height: 12),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -147,7 +148,7 @@ class TournamentBracketScreen extends ConsumerWidget {
                             child: Pawn(
                                 color: BoardPaths.playerColors[g.groupIndex % 4], size: 52),
                           ),
-                          Text(g.winnerName ?? 'Winner of ${_letter(g)}',
+                          Text(g.winnerName ?? tr('Winner of {letter}', {'letter': _letter(g)}),
                               textAlign: TextAlign.center,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
@@ -177,7 +178,7 @@ class TournamentBracketScreen extends ConsumerWidget {
     );
   }
 
-  static String _letter(TournamentGroup g) => String.fromCharCode(65 + g.groupIndex);
+  static String _letter(TournamentGroup g) => groupLetter(g.groupIndex);
 
   Widget _group(BuildContext context, WidgetRef ref, TournamentState t, TournamentGroup g) {
     return Container(
@@ -240,16 +241,16 @@ class TournamentBracketScreen extends ConsumerWidget {
     final end = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('End this tournament?'),
-        content: const Text('Results so far will be lost.'),
+        title: Text(tr('End this tournament?')),
+        content: Text(tr('Results so far will be lost.')),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: Text('Keep it',
+              child: Text(tr('Keep it'),
                   style: AppType.body(fontWeight: FontWeight.w600, color: AppColors.primary))),
           TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: Text('End it',
+              child: Text(tr('End it'),
                   style: AppType.body(fontWeight: FontWeight.w600, color: AppColors.error))),
         ],
       ),

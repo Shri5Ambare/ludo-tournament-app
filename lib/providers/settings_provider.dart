@@ -1,6 +1,7 @@
 // lib/providers/settings_provider.dart
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../core/l10n/words.dart';
 import '../core/constants/app_constants.dart';
 import '../core/theme/board_themes.dart';
 import '../core/theme/collection.dart';
@@ -21,6 +22,7 @@ class AppSettings {
   final String pawnSet;
   final String dieStyle;
   final Map<CollectionKind, String> trials; // items borrowed for one game
+  final String language; // empty until the player has chosen
   final bool shareStats;
   final int reminderMinutes; // after midnight; -1 when there is no reminder
 
@@ -34,6 +36,7 @@ class AppSettings {
     this.pawnSet = '',
     this.dieStyle = '',
     this.trials = const {},
+    this.language = '',
     this.shareStats = true,
     this.reminderMinutes = -1,
   });
@@ -65,6 +68,7 @@ class AppSettings {
     String? pawnSet,
     String? dieStyle,
     Map<CollectionKind, String>? trials,
+    String? language,
     bool? shareStats,
     int? reminderMinutes,
   }) {
@@ -78,6 +82,7 @@ class AppSettings {
       pawnSet: pawnSet ?? this.pawnSet,
       dieStyle: dieStyle ?? this.dieStyle,
       trials: trials ?? this.trials,
+      language: language ?? this.language,
       shareStats: shareStats ?? this.shareStats,
       reminderMinutes: reminderMinutes ?? this.reminderMinutes,
     );
@@ -94,6 +99,7 @@ final settingsProvider =
 });
 
 class SettingsNotifier extends StateNotifier<AppSettings> {
+  static const String languageKey = 'language';
   static const int defaultReminder = 19 * 60;
   final Ref _ref;
 
@@ -121,6 +127,7 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
         for (final t in prefs.getStringList('trials') ?? const <String>[])
           CollectionKind.values.byName(t.split(':')[0]): t.split(':')[1]
       },
+      language: prefs.getString(languageKey) ?? '',
       shareStats: prefs.getBool('shareStats') ?? true,
       reminderMinutes: prefs.getInt('reminderMinutes') ?? -1,
     );
@@ -177,6 +184,16 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
     await prefs.setInt('reminderMinutes', minutes);
     _ref.read(statsProvider).log('reminder_set', {'on': minutes < 0 ? 'no' : 'yes'});
     return true;
+  }
+
+  Future<void> setLanguage(String language) async {
+    Words.use(language);
+    state = state.copyWith(language: language);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(languageKey, language);
+    if (state.hasReminder) {
+      await _ref.read(reminderServiceProvider).schedule(state.reminderMinutes);
+    }
   }
 
   Future<void> toggleShareStats() async {

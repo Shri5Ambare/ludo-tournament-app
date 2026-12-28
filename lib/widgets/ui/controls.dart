@@ -1,5 +1,6 @@
 // lib/widgets/ui/controls.dart
 import 'package:flutter/material.dart';
+import '../../core/l10n/words.dart';
 import '../../core/theme/app_theme.dart';
 import 'weave.dart';
 
@@ -38,7 +39,7 @@ class BlockButton extends StatefulWidget {
           children: [
             if (icon != null) ...[Icon(icon, size: 22), const SizedBox(width: 8)],
             Flexible(
-              child: Text(label,
+              child: Text(tr(label),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -144,7 +145,7 @@ class WovenAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) => AppBar(
-        title: Text(title),
+        title: Text(tr(title)),
         leading: BackButton(
             onPressed: onBack ?? () => Navigator.of(context).maybePop()),
         actions: actions,
@@ -161,7 +162,7 @@ class SectionTitle extends StatelessWidget {
         padding: const EdgeInsets.only(top: 28, bottom: 10),
         child: Semantics(
           header: true,
-          child: Text(text, style: AppType.display(fontSize: 21, color: AppColors.ink)),
+          child: Text(tr(text), style: AppType.display(fontSize: 21, color: AppColors.ink)),
         ),
       );
 }
@@ -197,7 +198,7 @@ class ChoiceBar<T> extends StatelessWidget {
                         color: v == value ? AppColors.table : Colors.transparent,
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Text(label,
+                      child: Text(tr(label),
                           maxLines: 1,
                           style: AppType.body(
                               fontSize: 16,
@@ -218,7 +219,7 @@ class CoinCount extends StatelessWidget {
   const CoinCount(this.coins, {super.key, this.color = AppColors.cotton});
   @override
   Widget build(BuildContext context) => Semantics(
-        label: '$coins coins',
+        label: tr('{n} coins', {'n': coins}),
         excludeSemantics: true,
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Container(
@@ -231,7 +232,7 @@ class CoinCount extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 6),
-          Text('$coins',
+          Text(digits(coins),
               style: AppType.body(fontSize: 17, fontWeight: FontWeight.w800, color: color)),
         ]),
       );

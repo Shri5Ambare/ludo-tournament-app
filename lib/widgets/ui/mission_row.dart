@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/l10n/words.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/missions_provider.dart';
 import 'controls.dart';
@@ -37,16 +38,16 @@ class MissionRow extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
               Row(children: [
                 Expanded(
-                  child: Text(mission.text,
+                  child: Text(tr(mission.text),
                       style: AppType.body(
                           fontSize: 17, height: 1.3, fontWeight: FontWeight.w600, color: ink)),
                 ),
                 const SizedBox(width: 12),
                 if (onSwap != null)
-                  const Icon(Icons.swap_horiz_rounded, color: AppColors.marigoldDeep, semanticLabel: 'Change')
+                  Icon(Icons.swap_horiz_rounded, color: AppColors.marigoldDeep, semanticLabel: tr('Change'))
                 else if (done) ...[
                   Icon(Icons.check_rounded,
-                      color: onTable ? AppColors.marigold : AppColors.success, semanticLabel: 'Done'),
+                      color: onTable ? AppColors.marigold : AppColors.success, semanticLabel: tr('Done')),
                   const SizedBox(width: 6),
                   if (onTable) CoinCount(mission.coins, color: ink),
                 ] else
@@ -66,7 +67,7 @@ class MissionRow extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 12),
-                Text('$count of ${mission.goal}',
+                Text(tr('{n} of {all}', {'n': count, 'all': mission.goal}),
                     style: AppType.body(
                         fontSize: 15,
                         height: 1.2,

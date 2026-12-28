@@ -2,6 +2,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive/hive.dart';
+import '../core/l10n/words.dart';
 import '../core/constants/app_constants.dart';
 import '../core/game_calendar.dart';
 import '../core/theme/board_themes.dart';
@@ -16,7 +17,7 @@ class Cup {
   final Color metal;
   const Cup(this.id, this.place, this.boardId, this.metal);
 
-  String get name => '$place Cup';
+  String get name => tr('{place} Cup', {'place': tr(place)});
   BoardThemeData get board => BoardThemes.get(boardId);
 
   static const _gold = Color(0xFFF2B632), _silver = Color(0xFFC3CED6), _copper = Color(0xFFD9804A);
@@ -46,10 +47,17 @@ class CupRound {
   const CupRound(this.name,
       {required this.bots, required this.gameMode, required this.difficulty, this.places = 1});
 
-  String get goal => places == 1 ? 'Finish first' : 'Finish first or second';
-  String get detail =>
-      '${gameMode == GameMode.quick ? 'Quick' : 'Classic'} game against '
-      '${bots > 1 ? '$bots bots' : difficulty == AIDifficulty.hard ? 'one hard bot' : 'one bot'}';
+  /// For example "Classic game against one hard bot. Finish first."
+  String get detail => tr('${gameMode == GameMode.quick ? 'Quick' : 'Classic'} game against '
+      '${bots > 1 ? '$bots bots' : difficulty == AIDifficulty.hard ? 'one hard bot' : 'one bot'}. '
+      '${places == 1 ? 'Finish first' : 'Finish first or second'}.');
+
+  String get missed => tr(places == 1
+      ? 'Finish first to go through.'
+      : 'Finish first or second to go through.');
+
+  /// The name inside a sentence.
+  String get inText => tr(name).toLowerCase();
 
   static const List<CupRound> all = [
     CupRound('First round', bots: 1, gameMode: GameMode.quick, difficulty: AIDifficulty.easy),
@@ -186,7 +194,7 @@ class CupNotifier extends StateNotifier<CupState> {
     final round = CupRound.all[state.round];
     _save(state.copyWith(lost: state.lost + 1));
     _playing = true;
-    final rivals = [..._rivals]
+    final rivals = [for (final r in _rivals) tr(r)]
       ..remove(name)
       ..shuffle(Random(state.weekNumber * 10 + state.round));
     return {

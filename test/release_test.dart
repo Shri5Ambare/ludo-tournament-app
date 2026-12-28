@@ -23,6 +23,12 @@ void main() {
     ]));
   });
 
+  test('statistics are only connected once the policy mentions them', () {
+    final policy = File('assets/legal/privacy_policy.txt').readAsStringSync();
+    expect(policy.contains('Firebase Analytics'),
+        File('android/app/google-services.json').existsSync());
+  });
+
   test('store listing fits the limits in the Play Console', () {
     final listing = File('store/listing.md').readAsStringSync();
     String part(String title) =>

@@ -14,6 +14,7 @@ import '../../providers/missions_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/tournament_provider.dart';
+import '../../services/stats_service.dart';
 import '../../widgets/board/ludo_board_widget.dart';
 import '../../widgets/common/game_chat_widget.dart';
 import '../../widgets/game/player_plate.dart';
@@ -105,6 +106,26 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
     final cup =
         _isCup ? ref.read(cupProvider.notifier).finish(humans.first.rank) : null;
+
+    final stats = ref.read(statsProvider);
+    stats.log('game_finished', {
+      'kind': _isCup
+          ? 'cup'
+          : _isTournament
+              ? 'tournament'
+              : counts
+                  ? 'bots'
+                  : 'pass_and_play',
+      'mode': s.gameMode,
+      'players': s.players.length,
+      if (counts) 'place': humans.first.rank,
+    });
+    for (final m in missions.where((m) => m.done)) {
+      stats.log('mission_done', {'mission': m.mission.id});
+    }
+    if (cup != null) {
+      stats.log('cup_match', {'round': cup.round.name, 'through': cup.through ? 'yes' : 'no'});
+    }
 
     // Let players see the final move before leaving the board
     await Future.delayed(const Duration(milliseconds: 1500));
@@ -373,6 +394,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       ),
     );
     if (leave != true || !mounted || _navigated) return;
+    ref.read(statsProvider).log('game_left', {'mode': ref.read(gameProvider)?.gameMode ?? ''});
     _navigated = true;
     ref.read(gameProvider.notifier).resetGame();
     if (_isCup) {

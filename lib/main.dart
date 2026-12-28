@@ -14,6 +14,7 @@ import 'models/tournament_model.dart';
 import 'providers/cup_provider.dart';
 import 'providers/missions_provider.dart';
 import 'providers/profile_provider.dart';
+import 'services/stats_service.dart';
 import 'services/supabase_service.dart';
 
 void main() async {
@@ -67,7 +68,11 @@ void main() async {
 
   // After runApp: the consent form needs the app on screen, and ads must never
   // delay startup.
-  unawaited(container.read(adServiceProvider).initialize());
+  final ads = container.read(adServiceProvider);
+  ads.consentFree.addListener(() => container
+      .read(statsProvider)
+      .start(consentFree: ads.consentFree.value));
+  unawaited(ads.initialize());
 }
 
 class LudoTournamentApp extends ConsumerWidget {

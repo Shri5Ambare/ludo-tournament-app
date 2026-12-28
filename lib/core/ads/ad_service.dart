@@ -17,6 +17,9 @@ class AdService {
   final ValueNotifier<bool> isReady = ValueNotifier(false);
   final ValueNotifier<bool> privacyOptionsRequired = ValueNotifier(false);
 
+  /// True where the law doesn't ask for consent first. Statistics wait for it.
+  final ValueNotifier<bool> consentFree = ValueNotifier(false);
+
   /// Whether a reward video can be offered right now.
   final ValueNotifier<bool> rewardedReady = ValueNotifier(false);
   bool _isStarting = false;
@@ -53,6 +56,8 @@ class AdService {
       privacyOptionsRequired.value =
           await info.getPrivacyOptionsRequirementStatus() ==
               PrivacyOptionsRequirementStatus.required;
+      consentFree.value =
+          await info.getConsentStatus() == ConsentStatus.notRequired;
       if (isReady.value || _isStarting || !await info.canRequestAds()) return;
       _isStarting = true;
       await MobileAds.instance.updateRequestConfiguration(

@@ -245,6 +245,7 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
           ]),
         if (!_watched && _adCoins > 0)
           RewardAdButton(
+            place: _coins > 0 ? 'double_win' : 'after_loss',
             label: _coins > 0
                 ? 'Watch an ad to double it'
                 : 'Watch an ad for $_adCoins coins',

@@ -7,6 +7,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/theme/collection.dart';
 import '../../providers/settings_provider.dart';
 import '../../services/reminder_service.dart';
+import '../../services/stats_service.dart';
 import '../../widgets/ui/controls.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -102,6 +103,12 @@ class SettingsScreen extends ConsumerWidget {
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: ads.showPrivacyOptions,
                 ),
+        ),
+        ValueListenableBuilder<bool>(
+          valueListenable: ref.read(statsProvider).available,
+          builder: (_, available, __) => available
+              ? toggle('Share anonymous play statistics', s.shareStats, set.toggleShareStats)
+              : const SizedBox.shrink(),
         ),
         ListTile(
           contentPadding: EdgeInsets.zero,

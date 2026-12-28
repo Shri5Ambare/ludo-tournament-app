@@ -54,6 +54,7 @@ class MissionsScreen extends ConsumerWidget {
         ]),
         if (today.swap == SwapState.offered && !today.allDone)
           RewardAdButton(
+            place: 'mission_swap',
             padding: const EdgeInsets.only(top: 24),
             label: 'Watch an ad to change a mission',
             detail: 'Once a day',

@@ -5,6 +5,7 @@ import '../core/constants/app_constants.dart';
 import '../core/theme/board_themes.dart';
 import '../core/theme/collection.dart';
 import '../services/reminder_service.dart';
+import '../services/stats_service.dart';
 
 // ─────────────────────────────────────────────
 // Settings Model
@@ -19,6 +20,7 @@ class AppSettings {
   final bool fastBots;
   final String pawnSet;
   final String dieStyle;
+  final bool shareStats;
   final int reminderMinutes; // after midnight; -1 when there is no reminder
 
   const AppSettings({
@@ -30,6 +32,7 @@ class AppSettings {
     this.fastBots = false,
     this.pawnSet = '',
     this.dieStyle = '',
+    this.shareStats = true,
     this.reminderMinutes = -1,
   });
 
@@ -51,6 +54,7 @@ class AppSettings {
     bool? fastBots,
     String? pawnSet,
     String? dieStyle,
+    bool? shareStats,
     int? reminderMinutes,
   }) {
     return AppSettings(
@@ -62,6 +66,7 @@ class AppSettings {
       fastBots: fastBots ?? this.fastBots,
       pawnSet: pawnSet ?? this.pawnSet,
       dieStyle: dieStyle ?? this.dieStyle,
+      shareStats: shareStats ?? this.shareStats,
       reminderMinutes: reminderMinutes ?? this.reminderMinutes,
     );
   }
@@ -100,8 +105,10 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
       fastBots: prefs.getBool('fastBots') ?? false,
       pawnSet: prefs.getString('pawnSet') ?? '',
       dieStyle: prefs.getString('dieStyle') ?? '',
+      shareStats: prefs.getBool('shareStats') ?? true,
       reminderMinutes: prefs.getInt('reminderMinutes') ?? -1,
     );
+    _ref.read(statsProvider).setWanted(state.shareStats);
     // Keeps the reminder at the same clock time after a move of time zone
     if (state.hasReminder) {
       _ref.read(reminderServiceProvider).schedule(state.reminderMinutes);
@@ -128,7 +135,15 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
     state = state.copyWith(reminderMinutes: minutes);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt('reminderMinutes', minutes);
+    _ref.read(statsProvider).log('reminder_set', {'on': minutes < 0 ? 'no' : 'yes'});
     return true;
+  }
+
+  Future<void> toggleShareStats() async {
+    state = state.copyWith(shareStats: !state.shareStats);
+    await _ref.read(statsProvider).setWanted(state.shareStats);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('shareStats', state.shareStats);
   }
 
   Future<void> setFastBots(bool fast) async {

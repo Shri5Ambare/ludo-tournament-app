@@ -31,6 +31,7 @@ class CupScreen extends ConsumerWidget {
           : Column(mainAxisSize: MainAxisSize.min, children: [
               if (s.canEarnChance)
                 RewardAdButton(
+                  place: 'cup_chance',
                   padding: const EdgeInsets.only(bottom: 12),
                   label: 'Watch an ad for one more chance',
                   onEarned: notifier.earnChance,

@@ -25,7 +25,7 @@ class RewardAdButton extends ConsumerStatefulWidget {
 }
 
 class _RewardAdButtonState extends ConsumerState<RewardAdButton> {
-  late final AdService _ads = ref.read(adServiceProvider)..preload();
+  late final AdService _ads = ref.read(adServiceProvider)..refresh();
   bool _playing = false;
 
   Future<void> _watch() async {

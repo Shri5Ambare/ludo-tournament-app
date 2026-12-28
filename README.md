@@ -29,7 +29,7 @@ A full-featured Flutter Ludo game with **Tournament Mode** — inspired by Ludo 
 
 ### 🎨 UI/UX
 - Cloth board with Dhaka-weave borders, wooden pawns and a tumbling 3D die
-- 6 boards to win with coins: Dhaka, Sayapatri, Terai, Durbar, Tihar, Night market
+- 28 collectibles bought with coins: 10 boards (5 for festivals), 10 pawn sets and 8 dice, listed in `lib/core/theme/collection.dart`
 - Smooth animations (flutter_animate)
 - Confetti on win
 - Player profiles, XP, coins, achievements

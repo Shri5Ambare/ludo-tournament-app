@@ -33,7 +33,8 @@ class Weave {
         final t = threadAt(c + shift, r % rows, rows);
         if (t == null || t >= threads.length) continue;
         paths[t].addRect(
-            Rect.fromLTWH(rect.left + c * u, rect.top + r * u, u + .3, u + .3));
+            // A hair of overlap hides the seams between threads
+            Rect.fromLTWH(rect.left + c * u, rect.top + r * u, u * 1.06, u * 1.06));
       }
     }
     canvas.save();

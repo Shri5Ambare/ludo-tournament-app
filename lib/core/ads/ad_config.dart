@@ -1,35 +1,32 @@
 // lib/core/ads/ad_config.dart
 import 'package:flutter/foundation.dart';
 
-/// AdMob ad unit IDs and how often ads appear.
+/// AdMob ad unit IDs: a banner on menu screens and videos players choose to
+/// watch. There are deliberately no full-screen ads between games.
 ///
-/// To earn money, create the ad units in AdMob, paste their IDs into
-/// the three `_live` constants, and set `admobAppId` in
-/// android/gradle.properties. These IDs are not secret.
+/// The app ID is `admobAppId` in android/gradle.properties. None of these IDs
+/// are secret.
 class AdConfig {
-  static const String _liveBannerId = '';
-  static const String _liveInterstitialId = '';
-  static const String _liveRewardedId = '';
+  static const String _liveBannerId = 'ca-app-pub-3402298110573187/6712629726';
+  static const String _liveRewardedId = 'ca-app-pub-3402298110573187/9147221379';
 
   // Google's public test units: safe to tap, never earn money
   static const String _testBannerId = 'ca-app-pub-3940256099942544/9214589741';
-  static const String _testInterstitialId = 'ca-app-pub-3940256099942544/1033173712';
   static const String _testRewardedId = 'ca-app-pub-3940256099942544/5224354917';
 
-  // Debug and profile builds always use test ads. Viewing or tapping your own
-  // live ads can get an AdMob account suspended.
-  static String get bannerId => _pick(_liveBannerId, _testBannerId);
-  static String get interstitialId =>
-      _pick(_liveInterstitialId, _testInterstitialId);
+  /// Real ads only appear in release builds made without TEST_ADS.
+  /// build_apk.sh sets TEST_ADS for every build that isn't signed for Google
+  /// Play, because tapping your own live ads can get an AdMob account suspended.
+  static const bool useLiveAds =
+      kReleaseMode && !bool.fromEnvironment('TEST_ADS');
 
-  static String get rewardedId => _pick(_liveRewardedId, _testRewardedId);
+  static const String bannerId = useLiveAds ? _liveBannerId : _testBannerId;
+  static const String rewardedId = useLiveAds ? _liveRewardedId : _testRewardedId;
 
-  static String _pick(String live, String test) =>
-      kReleaseMode && live.isNotEmpty ? live : test;
+  @visibleForTesting
+  static const List<String> liveIds = [_liveBannerId, _liveRewardedId];
 
-  /// Finished games before the first full-screen ad.
-  static const int adFreeGames = 1;
-
-  /// Minimum time between full-screen ads.
-  static const Duration minInterstitialGap = Duration(minutes: 3);
+  /// Reward videos kept ready in memory. Google allows 6 across the whole app
+  /// and suggests 2; one more covers a longer stretch without internet.
+  static const int rewardedBuffer = 3;
 }

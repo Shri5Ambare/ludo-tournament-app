@@ -99,8 +99,8 @@ class PlayerPlate extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onRoll,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
+        // Changes at once: a fade would leave the name unreadable halfway
+        child: Container(
           height: height,
           padding: const EdgeInsets.symmetric(horizontal: 9),
           decoration: BoxDecoration(

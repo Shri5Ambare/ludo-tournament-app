@@ -2,7 +2,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive/hive.dart';
 import '../core/constants/app_constants.dart';
-import '../core/theme/board_themes.dart';
+import '../core/theme/collection.dart';
 import '../models/player_profile.dart';
 
 final profileProvider = StateNotifierProvider<ProfileNotifier, PlayerProfile>(
@@ -55,29 +55,29 @@ class ProfileNotifier extends StateNotifier<PlayerProfile> {
   }
 }
 
-final ownedBoardsProvider =
-    StateNotifierProvider<OwnedBoardsNotifier, Set<String>>(
-        (ref) => OwnedBoardsNotifier(ref));
+final ownedProvider = StateNotifierProvider<OwnedNotifier, Set<String>>(
+    (ref) => OwnedNotifier(ref));
 
-class OwnedBoardsNotifier extends StateNotifier<Set<String>> {
-  static const String _key = 'ownedBoards';
+/// Keys of everything the player owns, free items included.
+class OwnedNotifier extends StateNotifier<Set<String>> {
+  static const String _key = 'ownedBoards'; // from when boards were all there was
   final Ref _ref;
 
-  OwnedBoardsNotifier(this._ref) : super(_load());
+  OwnedNotifier(this._ref) : super(_load());
 
   static Set<String> _load() => {
-        for (final t in BoardThemes.themes.values)
-          if (t.price == 0) t.id,
+        for (final item in Collection.all)
+          if (item.price == 0) item.key,
         if (Hive.isBoxOpen(AppConstants.settingsBox))
           ...(Hive.box(AppConstants.settingsBox)
                   .get(_key, defaultValue: const []) as List)
               .cast<String>(),
       };
 
-  bool buy(BoardThemeData board) {
-    if (state.contains(board.id)) return true;
-    if (!_ref.read(profileProvider.notifier).spend(board.price)) return false;
-    state = {...state, board.id};
+  bool buy(Collectible item) {
+    if (state.contains(item.key)) return true;
+    if (!_ref.read(profileProvider.notifier).spend(item.price)) return false;
+    state = {...state, item.key};
     if (Hive.isBoxOpen(AppConstants.settingsBox)) {
       Hive.box(AppConstants.settingsBox).put(_key, state.toList());
     }
@@ -85,7 +85,7 @@ class OwnedBoardsNotifier extends StateNotifier<Set<String>> {
   }
 }
 
-/// Coins for watching an ad on the Boards page, a few times a day.
+/// Coins for watching an ad on the Collection page, a few times a day.
 final freeCoinsProvider =
     StateNotifierProvider<FreeCoinsNotifier, int>((ref) => FreeCoinsNotifier(ref));
 

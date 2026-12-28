@@ -1,4 +1,5 @@
 // lib/widgets/common/ad_banner.dart
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -15,7 +16,12 @@ class AdBanner extends ConsumerStatefulWidget {
 }
 
 class _AdBannerState extends ConsumerState<AdBanner> {
+  static const Duration _retryEvery = Duration(minutes: 1);
+
+  late final AdService _ads = ref.read(adServiceProvider);
   late final ValueNotifier<bool> _isReady;
+  AppLifecycleListener? _lifecycle;
+  Timer? _retryTimer;
   BannerAd? _ad;
   bool _isLoaded = false;
   bool _requested = false;
@@ -23,16 +29,31 @@ class _AdBannerState extends ConsumerState<AdBanner> {
   @override
   void initState() {
     super.initState();
-    _isReady = ref.read(adServiceProvider).isReady;
+    _isReady = _ads.isReady;
     _isReady.addListener(_load);
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+    if (AdService.isSupported) {
+      // Picks up a connection that comes back after an offline start
+      _lifecycle = AppLifecycleListener(onResume: _retry);
+      _retryTimer = Timer.periodic(_retryEvery, (_) => _retry());
+    }
   }
 
   @override
   void dispose() {
+    _lifecycle?.dispose();
+    _retryTimer?.cancel();
     _isReady.removeListener(_load);
     _ad?.dispose();
     super.dispose();
+  }
+
+  void _retry() {
+    // Only on the screen being looked at, so a consent question never appears
+    // over a game
+    if (!mounted || _isLoaded || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
+    _ads.retryIfOffline();
+    _load();
   }
 
   Future<void> _load() async {
@@ -41,7 +62,11 @@ class _AdBannerState extends ConsumerState<AdBanner> {
     final width = MediaQuery.sizeOf(context).width - widget.padding.horizontal;
     final size =
         await AdSize.getLargeAnchoredAdaptiveBannerAdSize(width.truncate());
-    if (!mounted || size == null) return;
+    if (!mounted) return;
+    if (size == null) {
+      _requested = false;
+      return;
+    }
 
     final ad = BannerAd(
       adUnitId: AdConfig.bannerId,
@@ -55,6 +80,7 @@ class _AdBannerState extends ConsumerState<AdBanner> {
           debugPrint('Banner failed to load: $error');
           ad.dispose();
           _ad = null;
+          _requested = false; // Tried again by _retry
         },
       ),
     );

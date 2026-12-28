@@ -256,43 +256,42 @@ Release builds now use your key. **Back up `release.jks` and the password somewh
 
 For each update, raise the number after `+` in `version:` in `pubspec.yaml`.
 
-### Release APK
+### Build it
 
 ```bash
-flutter build apk --release
-# → build/app/outputs/flutter-apk/app-release.apk
+./build_apk.sh test   # for your own phone, with test ads
+./build_apk.sh aab    # for Google Play, with real ads once your signing key is set up
 ```
 
-### Play Store Bundle (AAB)
-
-```bash
-flutter build appbundle --release
-# → build/app/outputs/bundle/release/app-release.aab
-```
+The files land in `build/apk/`. Use this script rather than `flutter build --release`, which always includes real ads.
 
 ---
 
 ## 6. 💰 Ads (AdMob)
 
-The app ships with Google's **test ads**, which earn nothing. To earn money:
+The app has its own AdMob IDs: the app ID is `admobAppId` in `android/gradle.properties`, and the ad units are in `lib/core/ads/ad_config.dart`.
 
-1. Create an account at [admob.google.com](https://admob.google.com) and add an **Android** app.
-2. Create three ad units: **Banner**, **Interstitial** and **Rewarded**.
-3. Paste the IDs:
-   - App ID (`ca-app-pub-…~…`) → `admobAppId` in `android/gradle.properties`
-   - Ad unit IDs (`ca-app-pub-…/…`) → `_liveBannerId`, `_liveInterstitialId` and `_liveRewardedId` in `lib/core/ads/ad_config.dart`
-4. In AdMob, open **Privacy & messaging** and publish a European regulations (GDPR) message. The app shows it where required.
-5. After publishing on Google Play, link the store listing in AdMob and set up `app-ads.txt` on your developer website.
+| Build | Ads |
+|-------|-----|
+| `./build_apk.sh test` | Test ads. Use this on your own phone |
+| Any `./build_apk.sh` build without `android/key.properties` | Test ads |
+| `./build_apk.sh aab` with your signing key | **Real ads**, for Google Play |
 
-Only release builds use your live IDs. **Never tap your own live ads**: it can get the account suspended.
+**Never tap your own real ads**: it can get the account suspended. Once the app is live, add your phone in AdMob under **Settings → Test devices** before you play the Google Play version.
+
+Still to do in AdMob:
+
+1. Open **Privacy & messaging** and publish a European regulations message for this app. Without one, ads may not load at all.
+2. After publishing on Google Play, link the store listing and set up `app-ads.txt` on your developer website.
 
 | Ad | Where | Limit |
 |----|-------|-------|
-| Banner | Home, Boards | – |
-| Full screen | After a game, before the result | Not after the first game of a session, then at most one every 3 minutes |
-| Reward video | Result, Daily gift, Boards | Only when the player chooses it. Free coins on Boards: 3 a day |
+| Banner | Home, Collection | – |
+| Reward video | Result, Daily gift, Collection | Only when the player chooses it. Free coins in Collection: 3 a day |
 
-Change the limits in `lib/core/ads/ad_config.dart`.
+The game itself needs no internet. While the phone is online the app keeps 3 reward videos ready (`rewardedBuffer` in `lib/core/ads/ad_config.dart`), so they can still be offered if the connection drops. Google's ads expire after about an hour, so someone who stays offline longer sees none until they reconnect.
+
+There are no full-screen ads between games, on purpose: they interrupt players. The full-screen ad unit in AdMob is unused.
 
 In the Play Console, declare that the app contains ads and uses the advertising ID, fill in Data safety, add a privacy policy, and set the target age. An app aimed at children must follow Google's Families ads rules and needs extra ad settings first.
 
@@ -302,7 +301,7 @@ In the Play Console, declare that the app contains ads and uses the advertising 
 
 - [ ] App tried on a real phone, with test ads showing
 - [ ] Signing key made and backed up (section 5)
-- [ ] Live AdMob IDs set (section 6)
+- [ ] European regulations message published in AdMob (section 6)
 - [ ] `docs/privacy-policy.html` published, and its address added in the Play Console
 - [ ] Store listing filled in from `store/listing.md`
 - [ ] Closed test finished. New personal developer accounts need 12 testers for 14 days

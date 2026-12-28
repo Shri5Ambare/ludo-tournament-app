@@ -1,23 +1,28 @@
 // lib/widgets/ui/die.dart
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/motion.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/theme/collection.dart';
+import '../../providers/settings_provider.dart';
+import 'weave.dart';
 
 /// A real cube: it tumbles while [rolling] and comes to rest showing [value].
-class Die extends StatefulWidget {
+class Die extends ConsumerStatefulWidget {
   final int value; // 0 shows a one, for a die that hasn't been thrown
   final bool rolling;
   final double size;
   final double pace; // shortens the tumble when bots play fast
+  final DieStyle? style; // the player's chosen die unless given
   const Die(
-      {super.key, required this.value, this.rolling = false, this.size = 56, this.pace = 1});
+      {super.key, required this.value, this.rolling = false, this.size = 56, this.pace = 1, this.style});
 
   @override
-  State<Die> createState() => _DieState();
+  ConsumerState<Die> createState() => _DieState();
 }
 
-class _DieState extends State<Die> with SingleTickerProviderStateMixin {
+class _DieState extends ConsumerState<Die> with SingleTickerProviderStateMixin {
   late final AnimationController _c =
       AnimationController(vsync: this, duration: Motion.roll, value: 1);
 
@@ -46,19 +51,24 @@ class _DieState extends State<Die> with SingleTickerProviderStateMixin {
   }
 
   @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-        animation: _c,
-        builder: (_, __) => CustomPaint(
-          size: Size.square(widget.size),
-          painter: _DiePainter(widget.value.clamp(1, 6), _c.value),
-        ),
-      );
+  Widget build(BuildContext context) {
+    final style = widget.style ??
+        DieStyle.get(ref.watch(settingsProvider.select((s) => s.dieStyle)));
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (_, __) => CustomPaint(
+        size: Size.square(widget.size),
+        painter: _DiePainter(widget.value.clamp(1, 6), _c.value, style),
+      ),
+    );
+  }
 }
 
 class _DiePainter extends CustomPainter {
   final int value;
   final double t;
-  _DiePainter(this.value, this.t);
+  final DieStyle style;
+  _DiePainter(this.value, this.t, this.style);
 
   // Rotation that carries each face from the front to its place on the cube
   static final Map<int, Matrix4> _faces = {
@@ -109,14 +119,15 @@ class _DiePainter extends CustomPainter {
 
   void _paintFace(Canvas canvas, int pips, double edge, double facing) {
     final rect = Rect.fromCenter(center: Offset.zero, width: edge, height: edge);
-    final face = Color.lerp(const Color(0xFFB9C4BF), const Color(0xFFFFFEFA), facing)!;
+    final face = Color.lerp(style.shade, style.face, facing)!;
     canvas.drawRRect(RRect.fromRectAndRadius(rect, Radius.circular(edge * .06)),
         Paint()..color = AppColors.darken(face, .12));
     canvas.drawRRect(
         RRect.fromRectAndRadius(rect.deflate(edge * .02), Radius.circular(edge * .18)),
         Paint()..color = face);
-    // A single crimson pip marks the one, as on carved dice
-    final ink = Paint()..color = pips == 1 ? AppColors.redPlayer : AppColors.ink;
+    _paintTexture(canvas, rect.deflate(edge * .02), edge, face);
+    // The one is marked in its own colour, as on carved dice
+    final ink = Paint()..color = pips == 1 ? style.one : style.pip;
     final g = edge * .27;
     const spots = {
       1: [(0, 0)],
@@ -131,6 +142,45 @@ class _DiePainter extends CustomPainter {
     }
   }
 
+  void _paintTexture(Canvas canvas, Rect rect, double edge, Color face) {
+    if (style.texture == DieTexture.plain) return;
+    canvas.save();
+    canvas.clipRRect(RRect.fromRectAndRadius(rect, Radius.circular(edge * .18)));
+    Paint vein(Color color, double width) => Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = edge * width;
+    Offset p(double x, double y) => rect.topLeft + Offset(x * rect.width, y * rect.height);
+    void curve(Offset a, Offset b, Offset c, Paint paint) => canvas.drawPath(
+        Path()..moveTo(a.dx, a.dy)..quadraticBezierTo(b.dx, b.dy, c.dx, c.dy), paint);
+    switch (style.texture) {
+      case DieTexture.plain:
+        break;
+      case DieTexture.wood:
+        final grain = vein(AppColors.darken(face, .16), .025);
+        for (var i = 0; i < 7; i++) {
+          final y = .06 + i * .15;
+          curve(p(0, y), p(.5, y + (i.isEven ? .1 : -.06)), p(1, y + .02), grain);
+        }
+      case DieTexture.stone:
+        curve(p(-.1, .3), p(.5, .1), p(1.1, .62), vein(AppColors.darken(face, .14), .03));
+        curve(p(.3, -.1), p(.35, .6), p(.8, 1.1), vein(AppColors.darken(face, .1), .02));
+        curve(p(-.1, .8), p(.3, .62), p(.55, 1.1), vein(AppColors.lighten(face, .5), .03));
+      case DieTexture.woven:
+        final band = rect.height * .115;
+        for (var side = 0; side < 4; side++) {
+          canvas.save();
+          canvas.rotate(side * pi / 2);
+          final strip = Rect.fromLTWH(rect.left, rect.top, rect.width, band);
+          canvas.drawRect(strip, Paint()..color = const Color(0xFF8E1730));
+          Weave.paint(canvas, strip, const [Color(0xFFFFA42B), Color(0xFFFBFAF5), Color(0xFF11292D)]);
+          canvas.restore();
+        }
+    }
+    canvas.restore();
+  }
+
   @override
-  bool shouldRepaint(_DiePainter old) => old.value != value || old.t != t;
+  bool shouldRepaint(_DiePainter old) =>
+      old.value != value || old.t != t || old.style != style;
 }

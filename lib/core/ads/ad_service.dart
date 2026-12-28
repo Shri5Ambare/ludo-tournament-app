@@ -5,50 +5,46 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'ad_config.dart';
-import 'interstitial_policy.dart';
 
 final adServiceProvider = Provider<AdService>((ref) => AdService());
 
-/// AdMob consent, setup and full-screen ads. Ads run on Android only; on other
+/// AdMob consent, setup and reward videos. Ads run on Android only; on other
 /// platforms every method does nothing.
 class AdService {
   static bool get isSupported => !kIsWeb && Platform.isAndroid;
-
-  /// AdMob stops honouring a loaded ad after an hour.
-  static const Duration _maxAdAge = Duration(minutes: 55);
 
   /// True once consent allows ads and the SDK has started.
   final ValueNotifier<bool> isReady = ValueNotifier(false);
   final ValueNotifier<bool> privacyOptionsRequired = ValueNotifier(false);
 
-  final InterstitialPolicy _policy = InterstitialPolicy();
-  InterstitialAd? _interstitial;
-  DateTime? _loadedAt;
-  bool _isLoading = false;
-
-  RewardedAd? _rewarded;
-  DateTime? _rewardedLoadedAt;
-  bool _isLoadingRewarded = false;
-
   /// Whether a reward video can be offered right now.
   final ValueNotifier<bool> rewardedReady = ValueNotifier(false);
   bool _isStarting = false;
+  bool _consentCheckFailed = false;
 
   /// Asks for consent where the law requires it, then starts the ads SDK.
   Future<void> initialize() async {
     if (!isSupported) return;
+    _consentCheckFailed = false;
     try {
       ConsentInformation.instance.requestConsentInfoUpdate(
         ConsentRequestParameters(),
         () => ConsentForm.loadAndShowConsentFormIfRequired((_) => _start()),
         (error) {
           debugPrint('Ad consent update failed: ${error.message}');
+          _consentCheckFailed = true;
           _start(); // Consent from an earlier session may still be valid
         },
       );
     } catch (e) {
       debugPrint('Ads unavailable: $e');
     }
+  }
+
+  /// Tries again if the game was opened without internet. Does nothing once
+  /// ads are running or the player has been asked for consent.
+  void retryIfOffline() {
+    if (!isReady.value && _consentCheckFailed) initialize();
   }
 
   Future<void> _start() async {
@@ -64,7 +60,7 @@ class AdService {
       );
       await MobileAds.instance.initialize();
       isReady.value = true;
-      preload();
+      await _startPreloading();
     } catch (e) {
       debugPrint('Ads failed to start: $e');
     } finally {
@@ -75,58 +71,57 @@ class AdService {
   void showPrivacyOptions() =>
       ConsentForm.showPrivacyOptionsForm((_) => _start());
 
-  /// Gets ads ready for the end of the next game.
-  void preload() {
-    preloadInterstitial();
-    _preloadRewarded();
-  }
+  /// Keeps reward videos ready, so some can still be offered when the internet
+  /// drops. The SDK replaces each one that is used or about to expire (after
+  /// about an hour) and retries by itself once a connection is back.
+  Future<void> _startPreloading() => RewardedAdPreloader.start(
+        preloadId: AdConfig.rewardedId,
+        preloadConfiguration: const PreloadConfiguration(
+          adUnitId: AdConfig.rewardedId,
+          bufferSize: AdConfig.rewardedBuffer,
+        ),
+        callback: PreloadCallback(
+          onAdPreloaded: (_, __) => refresh(),
+          onAdsExhausted: (_) => refresh(),
+          onAdFailedToPreload: (_, error) {
+            debugPrint('Rewarded ad failed to load: $error');
+            refresh();
+          },
+        ),
+      );
 
-  void _preloadRewarded() {
-    if (!isReady.value || _isLoadingRewarded) return;
-    final loadedAt = _rewardedLoadedAt;
-    if (_rewarded != null && loadedAt != null) {
-      if (DateTime.now().difference(loadedAt) < _maxAdAge) return;
-      _rewarded!.dispose();
-      _rewarded = null;
-      rewardedReady.value = false;
+  /// Checks whether a reward video is waiting. Unused ones can expire offline.
+  Future<void> refresh() async {
+    if (!isReady.value) return;
+    try {
+      rewardedReady.value =
+          await RewardedAdPreloader.isAdAvailable(AdConfig.rewardedId);
+    } catch (e) {
+      debugPrint('Could not check for a rewarded ad: $e');
     }
-    _isLoadingRewarded = true;
-    RewardedAd.load(
-      adUnitId: AdConfig.rewardedId,
-      request: const AdRequest(),
-      rewardedAdLoadCallback: RewardedAdLoadCallback(
-        onAdLoaded: (ad) {
-          _isLoadingRewarded = false;
-          _rewarded = ad;
-          _rewardedLoadedAt = DateTime.now();
-          rewardedReady.value = true;
-        },
-        onAdFailedToLoad: (error) {
-          _isLoadingRewarded = false;
-          debugPrint('Rewarded ad failed to load: $error');
-        },
-      ),
-    );
   }
 
   /// Plays a reward video. Completes with true only if the reward was earned.
   Future<bool> showRewarded() async {
-    final ad = _rewarded;
+    if (!isReady.value) return false;
+    RewardedAd? ad;
+    try {
+      ad = await RewardedAdPreloader.pollAd(AdConfig.rewardedId);
+    } catch (e) {
+      debugPrint('Rewarded ad unavailable: $e');
+    }
+    unawaited(refresh());
     if (ad == null) return false;
-    _rewarded = null;
-    rewardedReady.value = false;
 
     var earned = false;
     final closed = Completer<bool>();
     void finish(Ad ad) {
       ad.dispose();
       if (!closed.isCompleted) closed.complete(earned);
-      _preloadRewarded();
+      refresh();
     }
 
     ad.fullScreenContentCallback = FullScreenContentCallback(
-      // Someone who just chose to watch an ad shouldn't get a forced one next
-      onAdShowedFullScreenContent: (_) => _policy.onAdShown(),
       onAdDismissedFullScreenContent: finish,
       onAdFailedToShowFullScreenContent: (ad, _) => finish(ad),
     );
@@ -134,68 +129,6 @@ class AdService {
       await ad.show(onUserEarnedReward: (_, __) => earned = true);
     } catch (e) {
       debugPrint('Rewarded ad failed to show: $e');
-      finish(ad);
-    }
-    return closed.future;
-  }
-
-  /// Loads the next full-screen ad if there isn't a fresh one waiting.
-  void preloadInterstitial() {
-    if (!isReady.value || _isLoading) return;
-    final loadedAt = _loadedAt;
-    if (_interstitial != null && loadedAt != null) {
-      if (DateTime.now().difference(loadedAt) < _maxAdAge) return;
-      _interstitial!.dispose();
-      _interstitial = null;
-    }
-
-    _isLoading = true;
-    InterstitialAd.load(
-      adUnitId: AdConfig.interstitialId,
-      request: const AdRequest(),
-      adLoadCallback: InterstitialAdLoadCallback(
-        onAdLoaded: (ad) {
-          _isLoading = false;
-          _interstitial = ad;
-          _loadedAt = DateTime.now();
-        },
-        onAdFailedToLoad: (error) {
-          _isLoading = false; // Tried again when the next game starts
-          debugPrint('Interstitial failed to load: $error');
-        },
-      ),
-    );
-  }
-
-  /// Shows a full-screen ad if one is loaded and allowed. Completes when the
-  /// player closes it, or straight away when there is nothing to show.
-  Future<void> showInterstitialAfterGame() async {
-    _policy.onGameFinished();
-    final ad = _interstitial;
-    final loadedAt = _loadedAt;
-    if (ad == null || loadedAt == null || !_policy.canShow) return;
-    if (DateTime.now().difference(loadedAt) >= _maxAdAge) {
-      preloadInterstitial();
-      return;
-    }
-
-    _interstitial = null;
-    final closed = Completer<void>();
-    void finish(Ad ad) {
-      ad.dispose();
-      if (!closed.isCompleted) closed.complete();
-      preloadInterstitial();
-    }
-
-    ad.fullScreenContentCallback = FullScreenContentCallback(
-      onAdShowedFullScreenContent: (_) => _policy.onAdShown(),
-      onAdDismissedFullScreenContent: finish,
-      onAdFailedToShowFullScreenContent: (ad, _) => finish(ad),
-    );
-    try {
-      await ad.show();
-    } catch (e) {
-      debugPrint('Interstitial failed to show: $e');
       finish(ad);
     }
     return closed.future;

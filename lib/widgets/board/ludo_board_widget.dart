@@ -6,6 +6,7 @@ import '../../core/constants/board_paths.dart';
 import '../../core/motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/board_themes.dart';
+import '../../core/theme/collection.dart';
 import '../../game_engine/game_engine.dart';
 import '../../models/game_models.dart';
 import '../../providers/game_provider.dart';
@@ -203,7 +204,8 @@ class _LudoBoardWidgetState extends ConsumerState<LudoBoardWidget>
         }
 
         final size = g.unit * 1.3 * scale;
-        Widget pawn = Pawn(color: p.color, size: size);
+        // Drawn once and then only moved, as some sets are finely detailed
+        Widget pawn = RepaintBoundary(child: Pawn(color: p.color, size: size));
         if (canMove) {
           pawn = Semantics(
             button: true,
@@ -363,6 +365,13 @@ class LudoBoardPainter extends CustomPainter {
     final panel = RRect.fromRectAndRadius(yard.deflate(.95), const Radius.circular(.7));
     canvas.drawRRect(panel.inflate(.12), Paint()..color = AppColors.darken(color, .3));
     canvas.drawRRect(panel, Paint()..color = theme.cloth);
+    if (theme.emblem != null) {
+      canvas.save();
+      canvas.translate(yard.center.dx, yard.center.dy);
+      canvas.rotate(turns * pi / 2); // upright, like the stars
+      EmblemPainter.paint(canvas, theme.emblem!, Offset.zero, .52, theme.emblemColor);
+      canvas.restore();
+    }
     for (var pawn = 0; pawn < 4; pawn++) {
       final (row, col) = BoardGeometry.yardSpot(seat, pawn);
       final o = Offset(col, row);
@@ -468,10 +477,42 @@ class LudoBoardPainter extends CustomPainter {
 /// The board on its own, for previews and artwork.
 class BoardPreview extends StatelessWidget {
   final BoardThemeData theme;
-  const BoardPreview({super.key, required this.theme});
+  final PawnSet? pawns; // sets the board up mid-game when given
+  const BoardPreview({super.key, required this.theme, this.pawns});
+
+  static const _midGame = [
+    [-1, -1, 8, 21],
+    [-1, -1, -1, 4],
+    [-1, -1, 16, 53],
+    [-1, -1, -1, 30],
+  ];
+
   @override
   Widget build(BuildContext context) => AspectRatio(
-      aspectRatio: 1,
-      child: RepaintBoundary(
-          child: CustomPaint(painter: LudoBoardPainter(theme: theme, turns: 1))));
+        aspectRatio: 1,
+        child: RepaintBoundary(
+          child: CustomPaint(
+            painter: LudoBoardPainter(theme: theme, turns: 1),
+            child: pawns == null ? null : LayoutBuilder(builder: (_, box) => _pieces(box.maxWidth)),
+          ),
+        ),
+      );
+
+  Widget _pieces(double width) {
+    final g = BoardGeometry(width);
+    final size = g.unit * 1.3;
+    final spots = [
+      for (var seat = 0; seat < 4; seat++)
+        for (var i = 0; i < 4; i++)
+          (seat, g.pawn(Token(id: i, playerIndex: seat), _midGame[seat][i]))
+    ]..sort((a, b) => a.$2.dy.compareTo(b.$2.dy));
+    return Stack(clipBehavior: Clip.none, children: [
+      for (final (seat, at) in spots)
+        Positioned(
+          left: at.dx - size / 2,
+          top: at.dy - size * .74,
+          child: Pawn(color: BoardPaths.playerColors[seat], size: size, set: pawns),
+        ),
+    ]);
+  }
 }

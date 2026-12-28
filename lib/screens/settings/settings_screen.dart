@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/ads/ad_service.dart';
 import '../../core/theme/app_theme.dart';
-import '../../core/theme/board_themes.dart';
+import '../../core/theme/collection.dart';
 import '../../providers/settings_provider.dart';
 import '../../widgets/ui/controls.dart';
 
@@ -46,11 +46,13 @@ class SettingsScreen extends ConsumerWidget {
           child: Text('Used for new games. You can still change it before each one.',
               style: AppType.body(fontSize: 15, color: AppColors.inkSoft)),
         ),
-        const SectionTitle('Board'),
+        const SectionTitle('Your table'),
         ListTile(
           contentPadding: EdgeInsets.zero,
-          title: Text(BoardThemes.get(s.boardTheme).label, style: AppType.body(fontSize: 17)),
-          subtitle: Text('Choose another board', style: AppType.body(fontSize: 15, color: AppColors.inkSoft)),
+          title: Text(
+              [for (final kind in CollectionKind.values) s.inUse(kind).label].join(', '),
+              style: AppType.body(fontSize: 17)),
+          subtitle: Text('Change the board, pawns or die', style: AppType.body(fontSize: 15, color: AppColors.inkSoft)),
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () => context.push('/shop'),
         ),

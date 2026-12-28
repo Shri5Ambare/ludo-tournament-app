@@ -153,8 +153,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                 !s.isFinished && inCorner(corner)?.index == s.currentPlayerIndex;
             double width(int corner, int other) =>
                 room * (active(corner) ? .6 : active(other) ? .4 : .5);
-            Widget sized(int corner, int other, bool mirrored) => AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
+            Widget sized(int corner, int other, bool mirrored) => SizedBox(
                   width: width(corner, other),
                   child: _plate(s, inCorner(corner), mirrored: mirrored),
                 );

@@ -203,7 +203,7 @@ class HomeScreen extends ConsumerWidget {
 
   Widget _menu(BuildContext context) {
     const items = [
-      ('Boards', Icons.grid_view_rounded, '/shop'),
+      ('Collection', Icons.grid_view_rounded, '/shop'),
       ('Daily gift', Icons.card_giftcard_rounded, '/daily-reward'),
       ('Record', Icons.emoji_events_rounded, '/profile'),
       if (AppConstants.onlineEnabled) ...[

@@ -288,9 +288,9 @@ Only release builds use your live IDs. **Never tap your own live ads**: it can g
 
 | Ad | Where | Limit |
 |----|-------|-------|
-| Banner | Home, Boards | – |
+| Banner | Home, Collection | – |
 | Full screen | After a game, before the result | Not after the first game of a session, then at most one every 3 minutes |
-| Reward video | Result, Daily gift, Boards | Only when the player chooses it. Free coins on Boards: 3 a day |
+| Reward video | Result, Daily gift, Collection | Only when the player chooses it. Free coins in Collection: 3 a day |
 
 Change the limits in `lib/core/ads/ad_config.dart`.
 

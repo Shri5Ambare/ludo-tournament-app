@@ -7,7 +7,8 @@ import 'package:ludo_tournament_app/models/game_models.dart';
 import 'package:ludo_tournament_app/models/tournament_model.dart';
 import 'package:ludo_tournament_app/providers/game_provider.dart';
 import 'package:ludo_tournament_app/providers/profile_provider.dart';
-import 'package:ludo_tournament_app/core/theme/board_themes.dart';
+import 'package:ludo_tournament_app/providers/settings_provider.dart';
+import 'package:ludo_tournament_app/core/theme/collection.dart';
 import 'package:ludo_tournament_app/providers/tournament_provider.dart';
 import 'package:ludo_tournament_app/screens/game/game_lobby_screen.dart';
 import 'package:ludo_tournament_app/screens/game/game_screen.dart';
@@ -15,7 +16,7 @@ import 'package:ludo_tournament_app/screens/game/result_screen.dart';
 import 'package:ludo_tournament_app/screens/home/daily_reward_screen.dart';
 import 'package:ludo_tournament_app/screens/home/home_screen.dart';
 import 'package:ludo_tournament_app/screens/home/leaderboard_screen.dart';
-import 'package:ludo_tournament_app/screens/home/shop_screen.dart';
+import 'package:ludo_tournament_app/screens/home/collection_screen.dart';
 import 'package:ludo_tournament_app/screens/settings/privacy_screen.dart';
 import 'package:ludo_tournament_app/screens/settings/profile_screen.dart';
 import 'package:ludo_tournament_app/screens/settings/settings_screen.dart';
@@ -82,7 +83,7 @@ void main() {
       'adCoins': 100,
     }),
     'daily gift': const DailyRewardScreen(),
-    'boards': const ShopScreen(),
+    'collection': const CollectionScreen(),
     'leaders': const LeaderboardScreen(),
     'profile': const ProfileScreen(),
     'settings': const SettingsScreen(),
@@ -142,16 +143,111 @@ void main() {
     expect(DailyGift.claimedDays(7, today, today), 7);
   });
 
-  test('boards cost coins and are only paid for once', () {
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
-    final boards = container.read(ownedBoardsProvider.notifier);
-    final neon = BoardThemes.get(BoardThemes.neon);
-    expect(boards.buy(neon), isFalse, reason: 'starts with 200 coins');
-    container.read(profileProvider.notifier).addCoins(400);
-    expect(boards.buy(neon), isTrue);
-    expect(boards.buy(neon), isTrue);
-    expect(container.read(profileProvider).coins, 100);
+  group('collection', () {
+    test('has 28 different items, one free of each kind', () {
+      expect(Collection.all, hasLength(28));
+      expect(Collection.all.map((i) => i.key).toSet(), hasLength(28));
+      for (final kind in CollectionKind.values) {
+        final items = Collection.of(kind);
+        expect(items.where((i) => i.price == 0), hasLength(1));
+        expect(items.where((i) => i.price > 0).every((i) => i.price >= 200 && i.price <= 3000), isTrue);
+      }
+    });
+
+    test('items are paid for once, and only when affordable', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final owned = container.read(ownedProvider.notifier);
+      final bells = PawnSet.get('bell');
+      expect(owned.buy(bells), isFalse, reason: 'starts with 200 coins');
+      container.read(profileProvider.notifier).addCoins(500);
+      expect(owned.buy(bells), isTrue);
+      expect(owned.buy(bells), isTrue);
+      expect(container.read(profileProvider).coins, 100);
+      expect(container.read(ownedProvider), contains('pawns:bell'));
+    });
+
+    test('each item is used in its own slot', () async {
+      SharedPreferences.setMockInitialValues({});
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final settings = container.read(settingsProvider.notifier);
+      await Future<void>.delayed(Duration.zero);
+      for (final item in Collection.all) {
+        await settings.use(item);
+        expect(container.read(settingsProvider).inUse(item.kind).key, item.key);
+      }
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('pawnSet'), PawnSet.all.last.id);
+      expect(prefs.getString('dieStyle'), DieStyle.all.last.id);
+    });
+
+    for (final (size, scale) in [(const Size(360, 640), 1.3), (const Size(412, 915), 1.0), (const Size(800, 1280), 1.0)]) {
+      testWidgets('every tab and preview fits ${size.width.toInt()}x${size.height.toInt()}', (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final container = ProviderContainer(
+            overrides: [adServiceProvider.overrideWithValue(FakeAds())]);
+        addTearDown(container.dispose);
+        await tester.pumpWidget(UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(theme: AppTheme.theme, home: const CollectionScreen())));
+        for (final (tab, kind) in [('Boards', CollectionKind.board), ('Pawns', CollectionKind.pawns), ('Dice', CollectionKind.die)]) {
+          await tester.ensureVisible(find.text(tab));
+          await tester.tap(find.text(tab));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          for (final item in Collection.of(kind)) {
+            await tester.ensureVisible(find.text(item.label));
+            await tester.pumpAndSettle();
+            await tester.tap(find.text(item.label));
+            await tester.pumpAndSettle();
+            expect(find.text(item.label), findsNWidgets(2), reason: 'preview is open');
+            expect(tester.takeException(), isNull);
+            Navigator.of(tester.element(find.text(item.label).last)).pop();
+            await tester.pumpAndSettle();
+          }
+        }
+      });
+    }
+
+    testWidgets('nothing is bought until the preview is confirmed', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tester.view.physicalSize = const Size(412, 915);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final container = ProviderContainer(
+          overrides: [adServiceProvider.overrideWithValue(FakeAds())]);
+      addTearDown(container.dispose);
+      await tester.pumpWidget(UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(theme: AppTheme.theme, home: const CollectionScreen())));
+      expect(find.text('3 of 28 collected'), findsOneWidget);
+      await tester.tap(find.text('Pawns'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Marbles'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('to get 100 more'), findsOneWidget);
+
+      // The offer in the preview updates it on the spot
+      final offer = find.text('Watch an ad for 50 coins').last;
+      await tester.ensureVisible(offer);
+      await tester.tap(offer);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Watch an ad for 50 coins').last);
+      await tester.pumpAndSettle();
+      expect(container.read(profileProvider).coins, 300);
+      await tester.ensureVisible(find.text('Buy for 300 coins'));
+      await tester.tap(find.text('Buy for 300 coins'));
+      await tester.pumpAndSettle();
+      expect(container.read(profileProvider).coins, 0);
+      expect(container.read(settingsProvider).pawnSet, 'marble');
+      expect(find.text('4 of 28 collected'), findsOneWidget);
+    });
   });
 
   group('reward ads', () {
@@ -203,7 +299,7 @@ void main() {
     });
 
     testWidgets('no offer appears when no ad is available', (tester) async {
-      await open(tester, const ShopScreen());
+      await open(tester, const CollectionScreen());
       expect(find.text('Watch an ad for 50 coins'), findsOneWidget);
       ads.rewardedReady.value = false;
       await tester.pump();
@@ -211,7 +307,7 @@ void main() {
     });
 
     testWidgets('free coins run out after three a day', (tester) async {
-      await open(tester, const ShopScreen());
+      await open(tester, const CollectionScreen());
       for (var i = 0; i < 3; i++) {
         await tester.tap(find.text('Watch an ad for 50 coins'));
         await tester.pump();

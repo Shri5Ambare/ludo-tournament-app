@@ -31,8 +31,12 @@ MADE TO BE EASY
 • Change 11 house rules to match how your family plays
 • Works without the internet
 
-COLLECT BOARDS
-Win coins, open a gift each day, and unlock boards such as Sayapatri, Terai, Durbar and Tihar.
+28 THINGS TO COLLECT
+Win coins, open a gift each day, and fill your collection:
+• Boards, including Dashain, Tihar, Holi, Chhath and Losar
+• Pawns such as chiya cups, bells, kites, diyo lamps and Dhaka topis
+• Dice in wood, jade, brass and Dhaka weave
+Try anything on your own table before you buy it with coins.
 
 No account needed. The game is free and shows ads. Watching a video for extra coins is always your choice.
 

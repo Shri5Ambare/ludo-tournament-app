@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../screens/home/home_screen.dart';
 import '../../screens/home/splash_screen.dart';
 import '../../screens/home/leaderboard_screen.dart';
-import '../../screens/home/shop_screen.dart';
+import '../../screens/home/collection_screen.dart';
 import '../../screens/home/daily_reward_screen.dart';
 import '../../screens/game/game_lobby_screen.dart';
 import '../../screens/game/hotspot_lobby_screen.dart';
@@ -90,7 +90,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/shop',
         name: 'shop',
-        builder: (context, state) => const ShopScreen(),
+        builder: (context, state) => const CollectionScreen(),
       ),
       GoRoute(
         path: '/daily-reward',

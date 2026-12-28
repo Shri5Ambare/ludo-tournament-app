@@ -38,7 +38,7 @@ Win coins, open a gift each day, and fill your collection:
 • Dice in wood, jade, brass and Dhaka weave
 Try anything on your own table before you buy it with coins.
 
-No account needed. The game is free and shows ads. Watching a video for extra coins is always your choice.
+No account needed. The game is free and shows ads on its menus, never during or between games. Watching a video for extra coins is always your choice.
 
 Made in Kathmandu by SSiT Nexus.
 

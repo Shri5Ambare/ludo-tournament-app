@@ -43,9 +43,7 @@ class FakeAds implements AdService {
   @override
   Future<bool> showRewarded() async => watchToTheEnd;
   @override
-  void preload() {}
-  @override
-  void preloadInterstitial() {}
+  Future<void> refresh() async {}
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
 }

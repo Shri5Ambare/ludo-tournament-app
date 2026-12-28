@@ -287,10 +287,11 @@ Still to do in AdMob:
 | Ad | Where | Limit |
 |----|-------|-------|
 | Banner | Home, Collection | – |
-| Full screen | After a game, before the result | Not after the first game of a session, then at most one every 3 minutes |
 | Reward video | Result, Daily gift, Collection | Only when the player chooses it. Free coins in Collection: 3 a day |
 
-Change the limits in `lib/core/ads/ad_config.dart`.
+The game itself needs no internet. While the phone is online the app keeps 3 reward videos ready (`rewardedBuffer` in `lib/core/ads/ad_config.dart`), so they can still be offered if the connection drops. Google's ads expire after about an hour, so someone who stays offline longer sees none until they reconnect.
+
+There are no full-screen ads between games, on purpose: they interrupt players. The full-screen ad unit in AdMob is unused.
 
 In the Play Console, declare that the app contains ads and uses the advertising ID, fill in Data safety, add a privacy policy, and set the target age. An app aimed at children must follow Google's Families ads rules and needs extra ad settings first.
 

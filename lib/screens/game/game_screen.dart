@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shake/shake.dart';
-import '../../core/ads/ad_service.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/motion.dart';
 import '../../core/theme/app_theme.dart';
@@ -39,7 +38,6 @@ class _GameScreenState extends ConsumerState<GameScreen> {
   @override
   void initState() {
     super.initState();
-    ref.read(adServiceProvider).preload();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(chatProvider.notifier).clear();
       final configs =
@@ -95,12 +93,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       }
     }
 
-    // Let players see the final move before leaving the board. The ad goes
-    // here, ahead of the result screen, so it never covers a button that
-    // someone is about to tap.
+    // Let players see the final move before leaving the board
     await Future.delayed(const Duration(milliseconds: 1500));
-    if (!mounted) return;
-    await ref.read(adServiceProvider).showInterstitialAfterGame();
     if (!mounted) return;
 
     context.pushReplacement('/result', extra: {

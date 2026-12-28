@@ -2,6 +2,7 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/l10n/words.dart';
 import '../../core/constants/board_paths.dart';
 import '../../core/motion.dart';
 import '../../core/theme/app_theme.dart';
@@ -45,7 +46,7 @@ class _CollectionScreenState extends ConsumerState<CollectionScreen> {
         return SingleChildScrollView(
           padding: const EdgeInsets.all(edge),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('$have of ${Collection.all.length} collected',
+            Text(tr('{n} of {all} collected', {'n': have, 'all': Collection.all.length}),
                 style: AppType.body(fontSize: 16, fontWeight: FontWeight.w600)),
             const SizedBox(height: 6),
             ClipRRect(
@@ -92,8 +93,8 @@ class FreeCoinsOffer extends ConsumerWidget {
     return RewardAdButton(
       place: 'collection',
       padding: padding,
-      label: 'Watch an ad for ${FreeCoinsNotifier.coins} coins',
-      detail: '$left left today',
+      label: tr('Watch an ad for {n} coins', const {'n': FreeCoinsNotifier.coins}),
+      detail: tr('{n} left today', {'n': left}),
       onEarned: ref.read(freeCoinsProvider.notifier).claim,
     );
   }
@@ -118,13 +119,13 @@ class _ItemTile extends ConsumerWidget {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _picture(),
           const SizedBox(height: 10),
-          Text(item.label,
+          Text(tr(item.label),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppType.display(fontSize: 19)),
           const SizedBox(height: 4),
           if (borrowed)
-            Text('For your next game',
+            Text(tr('For your next game'),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppType.body(
@@ -135,7 +136,7 @@ class _ItemTile extends ConsumerWidget {
                   size: 20, color: AppColors.success),
               const SizedBox(width: 4),
               Flexible(
-                child: Text(inUse ? 'In use' : 'Yours',
+                child: Text(tr(inUse ? 'In use' : 'Yours'),
                     style: AppType.body(fontSize: 15, fontWeight: FontWeight.w600)),
               ),
             ])
@@ -197,7 +198,7 @@ class _PreviewSheet extends ConsumerWidget {
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           child: Column(children: [
-            Text(item.label, style: AppType.display(fontSize: 30)),
+            Text(tr(item.label), style: AppType.display(fontSize: 30)),
             const SizedBox(height: 14),
             ConstrainedBox(
               constraints: BoxConstraints(maxWidth: min(height * .4, 380)),
@@ -240,14 +241,14 @@ class _PreviewSheet extends ConsumerWidget {
     final tryIt = borrowed
         ? Padding(
             padding: const EdgeInsets.only(top: 12),
-            child: Text('On your table for your next game',
+            child: Text(tr('On your table for your next game'),
                 textAlign: TextAlign.center,
                 style: AppType.body(
                     fontSize: 17, fontWeight: FontWeight.w800, color: AppColors.primary)),
           )
         : RewardAdButton(
             place: 'try_item',
-            label: 'Watch an ad to try it',
+            label: tr('Watch an ad to try it'),
             detail: 'Yours for one game',
             onEarned: () {
               ref.read(statsProvider).log('item_tried', {'item': item.key});
@@ -257,7 +258,9 @@ class _PreviewSheet extends ConsumerWidget {
     final short = item.price - coins;
     if (short > 0) {
       return Column(children: [
-        Text('You have $coins of ${item.price} coins. Win games or open the daily gift to get $short more.',
+        Text(
+            tr('You have {n} of {price} coins. Win games or open the daily gift to get {short} more.',
+                {'n': coins, 'price': item.price, 'short': short}),
             textAlign: TextAlign.center,
             style: AppType.body(fontSize: 16, color: AppColors.inkSoft)),
         tryIt,
@@ -265,7 +268,7 @@ class _PreviewSheet extends ConsumerWidget {
       ]);
     }
     return Column(children: [
-      BlockButton.text('Buy for ${item.price} coins', onPressed: () {
+      BlockButton.text(tr('Buy for {n} coins', {'n': item.price}), onPressed: () {
         if (!ref.read(ownedProvider.notifier).buy(item)) return;
         ref.read(statsProvider).log('item_bought', {'item': item.key, 'price': item.price});
         use();
@@ -300,7 +303,7 @@ class _TryDieState extends State<_TryDie> {
   @override
   Widget build(BuildContext context) => Semantics(
         button: true,
-        label: 'Try the die',
+        label: tr('Try the die'),
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: _roll,

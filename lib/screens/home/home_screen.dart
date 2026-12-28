@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/l10n/words.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/board_themes.dart';
@@ -57,7 +58,7 @@ class HomeScreen extends ConsumerWidget {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 560),
                   child: Column(children: [
-                    _header(context, profile.name, profile.level, profile.coins),
+                    _header(context, profile.shownName, profile.level, profile.coins),
                     // Taller phones show more of the board
                     _hero(board, (box.maxHeight - (saved == null ? 420 : 510)).clamp(150, 400).toDouble()),
                     Padding(
@@ -146,7 +147,7 @@ class HomeScreen extends ConsumerWidget {
                                   child: _PlayLabel(
                                       title: 'Tournament',
                                       detail: running
-                                          ? 'Continue ${tournament.name}'
+                                          ? tr('Continue {name}', {'name': tournament.name})
                                           : '5 to 16 players'),
                                 ),
                               ),
@@ -173,13 +174,13 @@ class HomeScreen extends ConsumerWidget {
       _ => 'Classic game',
     };
     final what = c['isCup'] == true
-        ? 'Weekly cup, ${(c['title'] as String).toLowerCase()}'
+        ? tr('Weekly cup, {round}', {'round': tr(c['title'] as String).toLowerCase()})
         : c['isChallenge'] == true
             ? 'Challenge'
             : (saved.key ?? '').startsWith('tournament:')
                 ? 'Tournament match'
                 : mode;
-    return '$what, ${saved.game.players.length} players';
+    return tr('{what}, {n} players', {'what': tr(what), 'n': saved.game.players.length});
   }
 
   Widget _header(BuildContext context, String name, int level, int coins) =>
@@ -207,7 +208,7 @@ class HomeScreen extends ConsumerWidget {
                             overflow: TextOverflow.ellipsis,
                             style: AppType.body(
                                 fontSize: 17, height: 1.2, fontWeight: FontWeight.w800, color: AppColors.cotton)),
-                        Text('Level $level',
+                        Text(tr('Level {n}', {'n': level}),
                             style: AppType.body(
                                 fontSize: 14, height: 1.2, color: const Color(0xFFB9D3D2))),
                       ],
@@ -220,7 +221,7 @@ class HomeScreen extends ConsumerWidget {
           CoinCount(coins),
           const SizedBox(width: 4),
           IconButton(
-            tooltip: 'Settings',
+            tooltip: tr('Settings'),
             onPressed: () => context.push('/settings'),
             icon: const Icon(Icons.settings_rounded, color: AppColors.cotton),
           ),
@@ -252,17 +253,20 @@ class HomeScreen extends ConsumerWidget {
                 header: true,
                 child: Text.rich(
                   TextSpan(
-                    text: 'Ludo\n',
+                    text: '${tr('Ludo')}\n',
                     style: AppType.display(
-                        fontSize: height * .215, color: AppColors.cotton, height: 1),
+                        fontSize: height * .215,
+                        color: AppColors.cotton,
+                        // The vowel signs hang below the line
+                        height: Words.isNepali ? 1.3 : 1),
                     children: [
                       TextSpan(
-                          text: 'Tournament',
+                          text: tr('Tournament'),
                           style: AppType.display(
                               fontSize: height * .086, color: AppColors.marigold)),
                     ],
                   ),
-                  semanticsLabel: 'Ludo Tournament',
+                  semanticsLabel: tr('Ludo Tournament'),
                   textScaler: TextScaler.noScaling,
                 ),
               ),
@@ -299,13 +303,14 @@ class HomeScreen extends ConsumerWidget {
                       _ => false,
                     },
                     label: route == '/missions'
-                        ? Text('$missionsLeft', semanticsLabel: '$missionsLeft to do')
-                        : const Text('1', semanticsLabel: 'waiting'),
+                        ? Text(digits(missionsLeft),
+                            semanticsLabel: tr('{n} to do', {'n': missionsLeft}))
+                        : Text(digits(1), semanticsLabel: tr('waiting')),
                     backgroundColor: AppColors.redPlayer,
                     child: Icon(icon, color: AppColors.marigold, size: 26),
                   ),
                   const SizedBox(height: 2),
-                  Text(label,
+                  Text(tr(label),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppType.body(
@@ -333,9 +338,9 @@ class _PlayLabel extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: AppType.display(fontSize: trailing == null || small ? 20 : 24, height: 1.2)),
+              Text(tr(title), style: AppType.display(fontSize: trailing == null || small ? 20 : 24, height: 1.2)),
               const SizedBox(height: 2),
-              Text(detail, style: AppType.body(fontSize: 15, height: 1.25)),
+              Text(tr(detail), style: AppType.body(fontSize: 15, height: 1.25)),
             ],
           ),
         ),

@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/l10n/words.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/cup_provider.dart';
 import '../../providers/profile_provider.dart';
@@ -17,12 +18,12 @@ class ProfileScreen extends ConsumerWidget {
     final p = ref.watch(profileProvider);
     final trophies = ref.watch(cupProvider.select((c) => c.trophies));
     final rows = [
-      ('Games against bots', '${p.gamesPlayed}'),
-      ('Won', '${p.wins}'),
-      ('Win rate', '${p.winRate.round()}%'),
-      ('Wins in a row', '${p.winStreak}'),
-      ('Tournaments won', '${p.tournamentsWon}'),
-      ('Weekly cups won', '${trophies.values.fold(0, (a, b) => a + b)}'),
+      ('Games against bots', digits(p.gamesPlayed)),
+      ('Won', digits(p.wins)),
+      ('Win rate', '${digits(p.winRate.round())}%'),
+      ('Wins in a row', digits(p.winStreak)),
+      ('Tournaments won', digits(p.tournamentsWon)),
+      ('Weekly cups won', digits(trophies.values.fold(0, (a, b) => a + b))),
     ];
     return PageFrame(
       title: 'You',
@@ -33,17 +34,17 @@ class ProfileScreen extends ConsumerWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(p.name,
+              Text(p.shownName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppType.display(fontSize: 34)),
-              Text('Level ${p.level}', style: AppType.body(fontSize: 17, color: AppColors.inkSoft)),
+              Text(tr('Level {n}', {'n': p.level}), style: AppType.body(fontSize: 17, color: AppColors.inkSoft)),
             ]),
           ),
           IconButton(
-            tooltip: 'Change your name',
+            tooltip: tr('Change your name'),
             icon: const Icon(Icons.edit_rounded, color: AppColors.primary),
-            onPressed: () => _rename(context, ref, p.name),
+            onPressed: () => _rename(context, ref, p.shownName),
           ),
         ]),
         const SizedBox(height: 16),
@@ -57,14 +58,15 @@ class ProfileScreen extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 6),
-        Text('${p.xpForNextLevel - p.xp} points to level ${p.level + 1}',
+        Text(tr('{n} points to level {level}',
+                {'n': p.xpForNextLevel - p.xp, 'level': p.level + 1}),
             style: AppType.body(fontSize: 15, color: AppColors.inkSoft)),
         const SectionTitle('Your record'),
         for (final (label, value) in rows)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Row(children: [
-              Expanded(child: Text(label, style: AppType.body(fontSize: 17))),
+              Expanded(child: Text(tr(label), style: AppType.body(fontSize: 17))),
               Text(value, style: AppType.body(fontSize: 19, fontWeight: FontWeight.w800)),
             ]),
           ),
@@ -72,14 +74,14 @@ class ProfileScreen extends ConsumerWidget {
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.shelves, color: AppColors.primary),
-          title: Text('Your trophies', style: AppType.body(fontSize: 17)),
+          title: Text(tr('Your trophies'), style: AppType.body(fontSize: 17)),
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () => context.push('/cup'),
         ),
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.emoji_events_rounded, color: AppColors.primary),
-          title: Text('Past tournaments', style: AppType.body(fontSize: 17)),
+          title: Text(tr('Past tournaments'), style: AppType.body(fontSize: 17)),
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () => context.push('/tournament/history'),
         ),
@@ -89,6 +91,6 @@ class ProfileScreen extends ConsumerWidget {
 
   Future<void> _rename(BuildContext context, WidgetRef ref, String current) async {
     final name = await askForName(context, title: 'Your name', current: current);
-    if (name != null) ref.read(profileProvider.notifier).rename(name);
+    if (name != null && name.trim() != current) ref.read(profileProvider.notifier).rename(name);
   }
 }

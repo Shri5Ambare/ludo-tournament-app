@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/l10n/words.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/board_paths.dart';
 import '../../models/game_models.dart';
@@ -31,10 +32,10 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
   int _count = 2;
 
   String _defaultName(int i, bool bot) => i == 0
-      ? ref.read(profileProvider).name
+      ? ref.read(profileProvider).shownName
       : bot
-          ? 'Bot $i'
-          : 'Player ${i + 1}';
+          ? tr('Bot {n}', {'n': i})
+          : tr('Player {n}', {'n': i + 1});
 
   @override
   void dispose() {
@@ -58,8 +59,8 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
     final used = <String>{};
     final players = List.generate(_count, (i) {
       final typed = _names[i].text.trim();
-      var name = typed.isEmpty ? BoardPaths.playerColorNames[_seat(i)] : typed;
-      if (!used.add(name)) used.add(name = '$name ${i + 1}');
+      var name = typed.isEmpty ? tr(BoardPaths.playerColorNames[_seat(i)]) : typed;
+      if (!used.add(name)) used.add(name = '$name ${digits(i + 1)}');
       return {
         'name': name,
         'type': _isBot[i] ? PlayerType.ai : PlayerType.human,
@@ -83,7 +84,7 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
         },
         actions: [
           IconButton(
-              tooltip: 'How to play',
+              tooltip: tr('How to play'),
               icon: const Icon(Icons.help_outline_rounded),
               onPressed: () => context.push('/how-to-play')),
           const SizedBox(width: 8),
@@ -94,7 +95,7 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
           children: [
             const SectionTitle('Players'),
             ChoiceBar(
-              options: const [(2, '2'), (3, '3'), (4, '4')],
+              options: [(2, digits(2)), (3, digits(3)), (4, digits(4))],
               value: _count,
               onChanged: (v) => setState(() => _count = v),
             ),

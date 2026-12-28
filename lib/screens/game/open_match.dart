@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/l10n/words.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/saved_game_provider.dart';
 
@@ -18,18 +19,18 @@ Future<void> openMatch(BuildContext context, WidgetRef ref,
     final replace = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('You have an unfinished game'),
-        content: Text(saved.config['isChallenge'] == true
+        title: Text(tr('You have an unfinished game')),
+        content: Text(tr(saved.config['isChallenge'] == true
             ? 'Starting a new one ends it, and you get only one try at a challenge.'
-            : 'Starting a new one ends it.'),
+            : 'Starting a new one ends it.')),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: Text('Keep it',
+              child: Text(tr('Keep it'),
                   style: AppType.body(fontWeight: FontWeight.w600, color: AppColors.primary))),
           TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: Text('Start new',
+              child: Text(tr('Start new'),
                   style: AppType.body(fontWeight: FontWeight.w600, color: AppColors.error))),
         ],
       ),

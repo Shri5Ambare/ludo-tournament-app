@@ -32,6 +32,7 @@ MADE TO BE EASY
 • Set the time for each turn
 • Speed up the bots when you are in a hurry
 • Change 11 house rules to match how your family plays
+• English and Nepali
 • Works without the internet
 
 28 THINGS TO COLLECT

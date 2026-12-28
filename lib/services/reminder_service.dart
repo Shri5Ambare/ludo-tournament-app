@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:timezone/timezone.dart' as tz;
+import '../core/l10n/words.dart';
 
 final reminderServiceProvider = Provider<ReminderService>((ref) => ReminderService());
 
@@ -57,17 +58,17 @@ class ReminderService {
       if (minutes == null) return;
       await _plugin.zonedSchedule(
         id: _id,
-        title: 'Time for a game of Ludo?',
-        body: "See today's gift and your three missions.",
+        title: tr('Time for a game of Ludo?'),
+        body: tr("See today's gift and your three missions."),
         scheduledDate: tz.TZDateTime.from(nextAt(minutes, DateTime.now()), tz.UTC),
         matchDateTimeComponents: DateTimeComponents.time,
         // Needs no exact-alarm permission; Android may show it a little late
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        notificationDetails: const NotificationDetails(
+        notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             'daily_reminder',
-            'Daily reminder',
-            channelDescription: 'One reminder a day, at the time you choose',
+            tr('Daily reminder'),
+            channelDescription: tr('One reminder a day, at the time you choose'),
           ),
         ),
       );

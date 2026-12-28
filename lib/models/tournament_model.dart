@@ -1,6 +1,7 @@
 // lib/models/tournament_model.dart
 import 'package:hive/hive.dart';
 import 'package:uuid/uuid.dart';
+import '../core/l10n/words.dart';
 import '../core/constants/app_constants.dart';
 import 'game_models.dart';
 
@@ -199,7 +200,7 @@ class TournamentState {
     var extra = 1;
     for (final g in groups) {
       while (g.length < size) {
-        g.add(TournamentPlayer(name: unique('Extra bot ${extra++}'), isBot: true));
+        g.add(TournamentPlayer(name: unique(tr('Extra bot {n}', {'n': extra++})), isBot: true));
       }
     }
     return [

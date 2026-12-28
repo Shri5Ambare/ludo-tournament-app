@@ -1,6 +1,7 @@
 // lib/widgets/common/reward_ad_button.dart
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/l10n/words.dart';
 import '../../core/ads/ad_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../services/stats_service.dart';
@@ -59,11 +60,11 @@ class _RewardAdButtonState extends ConsumerState<RewardAdButton> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(widget.label,
+                          Text(tr(widget.label),
                               style: AppType.body(
                                   fontSize: 17, height: 1.25, fontWeight: FontWeight.w800)),
                           if (widget.detail != null)
-                            Text(widget.detail!,
+                            Text(tr(widget.detail!),
                                 style: AppType.body(fontSize: 14, height: 1.25)),
                         ],
                       ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/l10n/words.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/ui/controls.dart';
 import '../../widgets/ui/die.dart';
@@ -54,14 +55,14 @@ class HowToPlayScreen extends StatelessWidget {
               const SizedBox(width: 14),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(title, style: AppType.display(fontSize: 21)),
+                  Text(tr(title), style: AppType.display(fontSize: 21)),
                   const SizedBox(height: 2),
-                  Text(text, style: AppType.body(fontSize: 17, height: 1.4)),
+                  Text(tr(text), style: AppType.body(fontSize: 17, height: 1.4)),
                 ]),
               ),
             ]),
           ),
-        Text('House rules can change some of this. You choose them before each game.',
+        Text(tr('House rules can change some of this. You choose them before each game.'),
             style: AppType.body(fontSize: 15, height: 1.4, color: AppColors.inkSoft)),
       ]),
     );

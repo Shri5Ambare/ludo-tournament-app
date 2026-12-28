@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/l10n/words.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/missions_provider.dart';
 import '../../providers/profile_provider.dart';
@@ -28,9 +29,9 @@ class MissionsScreen extends ConsumerWidget {
       ]),
       child: ListView(padding: const EdgeInsets.fromLTRB(20, 20, 20, 24), children: [
         Text(
-            choosing
+            tr(choosing
                 ? 'Tap the mission you want to change.'
-                : 'Three new ones every day. Games against bots count once you finish them.',
+                : 'Three new ones every day. Games against bots count once you finish them.'),
             style: AppType.body(
                 fontSize: 17,
                 height: 1.4,
@@ -43,12 +44,12 @@ class MissionsScreen extends ConsumerWidget {
         Row(children: [
           Expanded(
             child: Text(
-                today.allDone ? 'All three done. New ones tomorrow.' : 'Extra for finishing all three',
+                tr(today.allDone ? 'All three done. New ones tomorrow.' : 'Extra for finishing all three'),
                 style: AppType.body(fontSize: 17, height: 1.35)),
           ),
           const SizedBox(width: 12),
           if (today.allDone)
-            const Icon(Icons.check_rounded, color: AppColors.success, semanticLabel: 'Collected')
+            Icon(Icons.check_rounded, color: AppColors.success, semanticLabel: tr('Collected'))
           else
             const CoinCount(MissionsNotifier.bonus, color: AppColors.ink),
         ]),
@@ -56,7 +57,7 @@ class MissionsScreen extends ConsumerWidget {
           RewardAdButton(
             place: 'mission_swap',
             padding: const EdgeInsets.only(top: 24),
-            label: 'Watch an ad to change a mission',
+            label: tr('Watch an ad to change a mission'),
             detail: 'Once a day',
             onEarned: notifier.earnSwap,
           ),

@@ -1,5 +1,6 @@
 // lib/widgets/setup/game_options.dart
 import 'package:flutter/material.dart';
+import '../../core/l10n/words.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/board_paths.dart';
 import '../../core/theme/app_theme.dart';
@@ -69,10 +70,11 @@ class GameOptionsForm extends StatelessWidget {
         child: Text(
           switch (value.mode) {
             GameMode.quick =>
-              'The first to bring ${AppConstants.quickModeTokensToWin} pawns home wins.',
-            GameMode.master =>
-              'All 4 pawns home. You must cut when you can, and three 6s in a row lose your turn.',
-            _ => 'Bring all 4 pawns home to win.',
+              tr('The first to bring {n} pawns home wins.',
+                  {'n': AppConstants.quickModeTokensToWin}),
+            GameMode.master => tr(
+                'All 4 pawns home. You must cut when you can, and three 6s in a row lose your turn.'),
+            _ => tr('Bring all 4 pawns home to win.'),
           },
           style: AppType.body(fontSize: 15, color: AppColors.inkSoft),
         ),
@@ -91,8 +93,8 @@ class GameOptionsForm extends StatelessWidget {
             side: const BorderSide(color: AppColors.cottonEdge, width: 1.5)),
         child: ListTile(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-          title: Text('House rules', style: AppType.body(fontSize: 17, fontWeight: FontWeight.w600)),
-          subtitle: Text(changed == 0 ? 'Standard rules' : '$changed changed',
+          title: Text(tr('House rules'), style: AppType.body(fontSize: 17, fontWeight: FontWeight.w600)),
+          subtitle: Text(changed == 0 ? tr('Standard rules') : tr('{n} changed', {'n': changed}),
               style: AppType.body(fontSize: 14, color: AppColors.inkSoft)),
           trailing: const Icon(Icons.tune_rounded, color: AppColors.primary),
           onTap: () => _editRules(context),
@@ -131,10 +133,10 @@ class GameOptionsForm extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 12, 4),
                 child: Row(children: [
-                  Expanded(child: Text('House rules', style: AppType.display(fontSize: 26))),
+                  Expanded(child: Text(tr('House rules'), style: AppType.display(fontSize: 26))),
                   TextButton(
                     onPressed: () => setSheet(() => rules = const CustomRules()),
-                    child: Text('Reset',
+                    child: Text(tr('Reset'),
                         style: AppType.body(fontWeight: FontWeight.w600, color: AppColors.primary)),
                   ),
                 ]),
@@ -144,7 +146,7 @@ class GameOptionsForm extends StatelessWidget {
                   for (final (label, read, write) in _rules)
                     SwitchListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-                      title: Text(label, style: AppType.body(fontSize: 16)),
+                      title: Text(tr(label), style: AppType.body(fontSize: 16)),
                       value: read(rules),
                       onChanged: (v) => setSheet(() => rules = write(rules, v)),
                     ),
@@ -189,14 +191,14 @@ class SeatRow extends StatelessWidget {
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.next,
               style: AppType.body(fontSize: 17, fontWeight: FontWeight.w600, color: AppColors.ink),
-              decoration: const InputDecoration(hintText: 'Name', counterText: '', isDense: true),
+              decoration: InputDecoration(hintText: tr('Name'), counterText: '', isDense: true),
             ),
           ),
           const SizedBox(width: 8),
           SizedBox(
             width: 98,
             child: onBotChanged == null
-                ? Text('Person',
+                ? Text(tr('Person'),
                     textAlign: TextAlign.center,
                     style: AppType.body(fontSize: 15, color: AppColors.inkSoft))
                 : OutlinedButton.icon(
@@ -210,7 +212,7 @@ class SeatRow extends StatelessWidget {
                     ),
                     onPressed: () => onBotChanged!(!isBot),
                     icon: Icon(isBot ? Icons.smart_toy_rounded : Icons.person_rounded, size: 18),
-                    label: Text(isBot ? 'Bot' : 'Person',
+                    label: Text(tr(isBot ? 'Bot' : 'Person'),
                         style: AppType.body(fontSize: 15, fontWeight: FontWeight.w600)),
                   ),
           ),

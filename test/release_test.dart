@@ -40,6 +40,14 @@ void main() {
     });
   }
 
+  test('both listings have a full set of pictures', () {
+    for (final folder in ['store/images', 'store/images/ne']) {
+      final names = [for (final f in Directory(folder).listSync()) f.uri.pathSegments.last];
+      expect(names.where((n) => n.startsWith('phone-')), hasLength(8)); // Google's limit
+      expect(names, contains('feature-graphic.png'));
+    }
+  });
+
   test('screens that need the server stay hidden', () {
     expect(AppConstants.onlineEnabled, isFalse);
   });

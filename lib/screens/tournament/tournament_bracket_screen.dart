@@ -61,7 +61,9 @@ class TournamentBracketScreen extends ConsumerWidget {
             const SizedBox(width: 8),
           ],
         ),
-        body: ListView(
+        body: SafeArea(
+          top: false,
+          child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
           children: [
             _final(context, ref, t),
@@ -77,7 +79,7 @@ class TournamentBracketScreen extends ConsumerWidget {
             ),
             for (final g in t.groups) _group(context, ref, t, g),
           ],
-        ),
+        )),
       ),
     );
   }

@@ -1,7 +1,8 @@
 # Google Play listing in Nepali
 
 Add it in the Play Console under Store listing > Manage translations > Nepali.
-The limits are the same as in `listing.md`, and so are the pictures.
+The limits are the same as in `listing.md`. The pictures are in `store/images/ne/`, and
+the icon is the same in both languages.
 
 ## App name
 लुडो प्रतियोगिता

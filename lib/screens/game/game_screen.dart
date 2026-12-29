@@ -248,11 +248,16 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             Column(children: [
               _topBar(s),
               Expanded(
-                child: Center(
+                child: LayoutBuilder(
+                  // On a sideways tablet the height decides the board's size
+                  builder: (context, box) => Center(
                   child: SingleChildScrollView(
                     physics: const ClampingScrollPhysics(),
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 560),
+                      constraints: BoxConstraints(
+                          maxWidth: box.maxWidth > box.maxHeight
+                              ? (box.maxHeight - 290).clamp(280, 560).toDouble()
+                              : 560),
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
                         plates(0, 1),
                         Padding(
@@ -280,7 +285,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                       ]),
                     ),
                   ),
-                ),
+                )),
               ),
             ]),
             if (ref.watch(chatProvider.select((c) => c.isOpen)))

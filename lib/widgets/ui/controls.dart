@@ -130,7 +130,8 @@ class PageFrame extends StatelessWidget {
             : SafeArea(
                 child: Padding(
                     padding: const EdgeInsets.fromLTRB(20, 8, 20, 16), child: bottom)),
-        body: child,
+        // Android 15 draws pages behind the navigation bar
+        body: SafeArea(top: false, child: child),
       );
 }
 

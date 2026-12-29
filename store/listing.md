@@ -1,6 +1,6 @@
 # Google Play listing
 
-Copy each part into the Play Console. Images are in `store/images/`.
+Copy each part into the Play Console. Images are in `store/images/`, and the Nepali ones in `store/images/ne/`. Upload the phone pictures in the order of their numbers.
 
 ## App name
 Ludo Tournament

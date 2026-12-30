@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/l10n/words.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/saved_game_provider.dart';
+import '../../widgets/ui/tap.dart';
 
 /// Opens a game. Carries on if the match with this [key] is the unfinished one;
 /// otherwise asks before an unfinished game is replaced. [setUp] runs only once
@@ -25,11 +26,11 @@ Future<void> openMatch(BuildContext context, WidgetRef ref,
             : 'Starting a new one ends it.')),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
+              onPressed: withTap(ctx, () => Navigator.pop(ctx, false)),
               child: Text(tr('Keep it'),
                   style: AppType.body(fontWeight: FontWeight.w600, color: AppColors.primary))),
           TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
+              onPressed: withTap(ctx, () => Navigator.pop(ctx, true)),
               child: Text(tr('Start new'),
                   style: AppType.body(fontWeight: FontWeight.w600, color: AppColors.error))),
         ],

@@ -6,6 +6,7 @@ import '../../core/l10n/words.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/daily_gift_provider.dart';
 import '../../providers/profile_provider.dart';
+import '../../services/audio_service.dart';
 import '../../services/stats_service.dart';
 import '../../widgets/common/reward_ad_button.dart';
 import '../../widgets/ui/controls.dart';
@@ -73,6 +74,7 @@ class _DailyRewardScreenState extends ConsumerState<DailyRewardScreen> {
       _rescuable = 0;
       _toDouble = coins;
     });
+    ref.read(audioServiceProvider).playCoins();
     ref.read(profileProvider.notifier).addCoins(coins);
     ref.read(statsProvider).log('daily_gift', {'day': _claimed});
     final prefs = await SharedPreferences.getInstance();

@@ -10,6 +10,7 @@ import '../../providers/settings_provider.dart';
 import '../../services/reminder_service.dart';
 import '../../services/stats_service.dart';
 import '../../widgets/ui/controls.dart';
+import '../../widgets/ui/tap.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -35,7 +36,10 @@ class SettingsScreen extends ConsumerWidget {
           contentPadding: EdgeInsets.zero,
           title: Text(tr(label), style: AppType.body(fontSize: 17)),
           value: value,
-          onChanged: (_) => onTap(),
+          onChanged: (_) {
+            onTap();
+            feelOf(context).playTap(); // after the change, so turning it on is noticed
+          },
         );
 
     return PageFrame(
@@ -83,13 +87,13 @@ class SettingsScreen extends ConsumerWidget {
               subtitle: Text(tr('Change the time'),
                   style: AppType.body(fontSize: 15, color: AppColors.inkSoft)),
               trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () async {
+              onTap: withTap(context, () async {
                 final t = await showTimePicker(
                     context: context, initialTime: _time(s.reminderMinutes));
                 if (t != null && context.mounted) {
                   await _setReminder(context, set, t.hour * 60 + t.minute);
                 }
-              },
+              }),
             ),
         ],
         const SectionTitle('Your table'),
@@ -100,7 +104,7 @@ class SettingsScreen extends ConsumerWidget {
               style: AppType.body(fontSize: 17)),
           subtitle: Text(tr('Change the board, pawns or die'), style: AppType.body(fontSize: 15, color: AppColors.inkSoft)),
           trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => context.push('/shop'),
+          onTap: withTap(context, () => context.push('/shop')),
         ),
         // Google requires this where ad consent applies; hidden elsewhere
         ValueListenableBuilder<bool>(
@@ -111,7 +115,7 @@ class SettingsScreen extends ConsumerWidget {
                   contentPadding: EdgeInsets.zero,
                   title: Text(tr('Ad privacy choices'), style: AppType.body(fontSize: 17)),
                   trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: ads.showPrivacyOptions,
+                  onTap: withTap(context, ads.showPrivacyOptions),
                 ),
         ),
         ValueListenableBuilder<bool>(
@@ -124,13 +128,13 @@ class SettingsScreen extends ConsumerWidget {
           contentPadding: EdgeInsets.zero,
           title: Text(tr('How to play'), style: AppType.body(fontSize: 17)),
           trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => context.push('/how-to-play'),
+          onTap: withTap(context, () => context.push('/how-to-play')),
         ),
         ListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(tr('Privacy policy'), style: AppType.body(fontSize: 17)),
           trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => context.push('/privacy'),
+          onTap: withTap(context, () => context.push('/privacy')),
         ),
         const SizedBox(height: 32),
         Text('${tr('Ludo Tournament')} 1.0.0\n${tr('Made in Kathmandu by SSiT Nexus')}',

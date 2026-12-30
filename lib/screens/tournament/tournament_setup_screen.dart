@@ -11,6 +11,7 @@ import '../../providers/settings_provider.dart';
 import '../../providers/tournament_provider.dart';
 import '../../widgets/setup/game_options.dart';
 import '../../widgets/ui/controls.dart';
+import '../../widgets/ui/tap.dart';
 
 class TournamentSetupScreen extends ConsumerStatefulWidget {
   const TournamentSetupScreen({super.key});
@@ -78,7 +79,7 @@ class _TournamentSetupScreenState extends ConsumerState<TournamentSetupScreen> {
         IconButton(
           tooltip: tr('Past tournaments'),
           icon: const Icon(Icons.history_rounded),
-          onPressed: () => context.push('/tournament/history'),
+          onPressed: withTap(context, () => context.push('/tournament/history')),
         ),
       ],
       bottom: BlockButton.text('Draw the groups', onPressed: _start),
@@ -132,7 +133,7 @@ class _TournamentSetupScreenState extends ConsumerState<TournamentSetupScreen> {
 
   Widget _step(String tip, IconData icon, VoidCallback? onTap) => IconButton.filled(
         tooltip: tr(tip),
-        onPressed: onTap,
+        onPressed: withTap(context, onTap),
         icon: Icon(icon, size: 28),
         style: IconButton.styleFrom(
             minimumSize: const Size(56, 56),

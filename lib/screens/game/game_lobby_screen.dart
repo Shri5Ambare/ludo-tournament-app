@@ -11,6 +11,7 @@ import '../../providers/settings_provider.dart';
 import '../../widgets/setup/game_options.dart';
 import '../../widgets/ui/controls.dart';
 import 'open_match.dart';
+import '../../widgets/ui/tap.dart';
 
 class GameLobbyScreen extends ConsumerStatefulWidget {
   final Map<String, dynamic> config;
@@ -86,7 +87,7 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
           IconButton(
               tooltip: tr('How to play'),
               icon: const Icon(Icons.help_outline_rounded),
-              onPressed: () => context.push('/how-to-play')),
+              onPressed: withTap(context, () => context.push('/how-to-play'))),
           const SizedBox(width: 8),
         ],
         bottom: BlockButton.text('Start game', onPressed: _start),

@@ -36,6 +36,7 @@ class GameNotifier extends StateNotifier<GameState?> {
   ChallengeDice? _dice; // a challenge's fixed dice
   List<int> _rolls = const [];
   bool _paused = false;
+  int? _announced; // whose turn the player has been told about
 
   AudioService get _audio => _ref.read(audioServiceProvider);
   StreamSubscription? _remoteSub;
@@ -61,6 +62,7 @@ class GameNotifier extends StateNotifier<GameState?> {
     _dice = challengeSeed == null ? null : ChallengeDice(challengeSeed);
     _rolls = List.filled(playerConfigs.length, 0);
     _paused = false;
+    _announced = null;
 
     final initialState = GameEngine.createInitialState(
       playerConfigs: playerConfigs,
@@ -79,6 +81,7 @@ class GameNotifier extends StateNotifier<GameState?> {
     }
 
     _save();
+    _announceTurn();
     _startTurnTimer();
     _triggerAIIfNeeded();
   }
@@ -93,7 +96,9 @@ class GameNotifier extends StateNotifier<GameState?> {
     _dice = seed == null ? null : ChallengeDice(seed);
     _rolls = [...saved.rolls];
     _paused = false;
+    _announced = null;
     state = saved.game.copyWith(fastBots: fastBots);
+    _announceTurn();
     _startTurnTimer();
     _triggerAIIfNeeded();
   }
@@ -204,11 +209,23 @@ class GameNotifier extends StateNotifier<GameState?> {
     if (s == null) return;
     _cancelTimers();
     final pace = Motion.paceOf(s);
-    _audio.playDiceRoll(fast: pace < 1);
+    final felt = !s.currentPlayer.isAI;
+    _audio.playDiceRoll(fast: pace < 1, felt: felt);
     _tally += MatchTally.ofRoll(s.currentPlayer, value);
     final hasMove =
         GameEngine.getMovableTokens(s, s.currentPlayer, value).isNotEmpty;
     state = s.copyWith(isRolling: true, lastDiceValue: value);
+    if (felt) {
+      _effectTimer = Timer(Motion.roll * pace, () {
+        if (!hasMove) {
+          _audio.playNoMove();
+        } else if (value == 6) {
+          _audio.playSix();
+        } else {
+          _audio.playDieLanded();
+        }
+      });
+    }
     _after(
         (Motion.roll + (hasMove ? Motion.readRoll : Motion.readNoMove)) * pace,
         () {
@@ -233,16 +250,24 @@ class GameNotifier extends StateNotifier<GameState?> {
       return;
     }
     final hops = motions.where((m) => m.hops);
+    final felt = !before.currentPlayer.isAI;
     if (hops.isNotEmpty) {
-      _audio.playHops(hops.first.steps.length - 1, fast: hops.first.pace < 1);
+      final move = hops.first;
+      if (move.steps.first == -1) {
+        _audio.playPawnOut(felt: felt);
+      } else {
+        _audio.playHops(move.steps.length - 1, fast: move.pace < 1, felt: felt);
+      }
     }
     state = after.copyWith(isMoving: true);
     final landing = hops.isEmpty ? Duration.zero : hops.first.length;
     _effectTimer = Timer(landing, () {
-      if (motions.any((m) => !m.hops)) {
-        _audio.playTokenCut();
+      final cut = motions.where((m) => !m.hops);
+      if (cut.isNotEmpty) {
+        _audio.playTokenCut(
+            felt: felt || cut.any((m) => !after.players[m.playerIndex].isAI));
       } else if (_finishedPawns(after) > _finishedPawns(before)) {
-        _audio.playTokenHome();
+        _audio.playTokenHome(felt: felt);
       }
     });
     _after(Motion.total(motions), () {
@@ -260,13 +285,28 @@ class GameNotifier extends StateNotifier<GameState?> {
     if (s.isFinished) {
       _cancelTimers();
       if (_config != null) _ref.read(savedGameProvider.notifier).clear();
-      _audio.playWin();
+      // Alone against bots, somebody else's win gets a quieter ending
+      final people = s.players.where((p) => !p.isAI).toList();
+      if (people.length == 1 && people.first.rank != 1) {
+        _audio.playGameEnd();
+      } else {
+        _audio.playWin();
+      }
       return;
     }
     state = s.copyWith(remainingTurnSeconds: s.turnTimeSeconds);
     _save();
+    _announceTurn();
     _startTurnTimer();
     _triggerAIIfNeeded();
+  }
+
+  /// Tells a person that it is their turn, but not again for an extra roll.
+  void _announceTurn() {
+    final s = state!;
+    if (s.isFinished || s.currentPlayerIndex == _announced) return;
+    _announced = s.currentPlayerIndex;
+    if (!s.currentPlayer.isAI) _audio.playYourTurn();
   }
 
   void _after(Duration delay, void Function() step) {
@@ -295,7 +335,9 @@ class GameNotifier extends StateNotifier<GameState?> {
       if (s == null || s.isFinished) {
         timer.cancel();
       } else if (s.remainingTurnSeconds > 1) {
-        state = s.copyWith(remainingTurnSeconds: s.remainingTurnSeconds - 1);
+        final left = s.remainingTurnSeconds - 1;
+        state = s.copyWith(remainingTurnSeconds: left);
+        if (left <= 5 && !s.currentPlayer.isAI) _audio.playClock();
       } else {
         // Out of time: play on the player's behalf
         timer.cancel();

@@ -105,6 +105,11 @@ class AppTheme {
         centerTitle: false,
         titleTextStyle: AppType.display(fontSize: 24, color: AppColors.cotton),
       ),
+      // Buttons make the game's own click (see widgets/ui/tap.dart), which
+      // follows the player's settings. This turns off Android's.
+      iconButtonTheme: const IconButtonThemeData(style: ButtonStyle(enableFeedback: false)),
+      textButtonTheme: const TextButtonThemeData(style: ButtonStyle(enableFeedback: false)),
+      listTileTheme: const ListTileThemeData(enableFeedback: false),
       switchTheme: SwitchThemeData(
         thumbColor: const WidgetStatePropertyAll(Colors.white),
         trackColor: WidgetStateProperty.resolveWith((s) =>

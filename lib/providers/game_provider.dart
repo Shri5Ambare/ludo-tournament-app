@@ -28,6 +28,7 @@ class GameNotifier extends StateNotifier<GameState?> {
   Timer? _aiTimer;
   Timer? _stepTimer; // runs _pendingStep
   Timer? _effectTimer; // landing sounds
+  Timer? _gateTimer; // a pawn passing its shut home lane
   void Function()? _pendingStep;
 
   /// What the people at this phone have done in the current game.
@@ -222,7 +223,7 @@ class GameNotifier extends StateNotifier<GameState?> {
       _audio.playDiceRoll(fast: pace < 1, felt: felt);
     }
     _tally += MatchTally.ofRoll(s.currentPlayer, value);
-    final hasMove =
+    final hasMove = !GameEngine.losesTurn(s, value) &&
         GameEngine.getMovableTokens(s, s.currentPlayer, value).isNotEmpty;
     state = s.copyWith(isRolling: true, isThrown: thrown, lastDiceValue: value);
     if (felt) {
@@ -280,7 +281,15 @@ class GameNotifier extends StateNotifier<GameState?> {
         _audio.playTokenHome(felt: felt);
       }
     });
+    final mover = before.currentPlayerIndex;
+    final wasShut = GameEngine.homeClosed(before.players[mover], before.customRules);
+    final opens = wasShut && !GameEngine.homeClosed(after.players[mover], after.customRules);
+    final passes = wasShut ? Motion.passesGate(motions) : null;
+    if (passes != null) {
+      _gateTimer = Timer(passes, () => _audio.playGateShut(felt: felt));
+    }
     _after(Motion.total(motions), () {
+      if (opens) _audio.playGateOpen(felt: felt);
       state = state!.copyWith(isMoving: false);
       _nextStep();
     });
@@ -397,6 +406,7 @@ class GameNotifier extends StateNotifier<GameState?> {
     _aiTimer?.cancel();
     _stepTimer?.cancel();
     _effectTimer?.cancel();
+    _gateTimer?.cancel();
     _pendingStep = null;
   }
 

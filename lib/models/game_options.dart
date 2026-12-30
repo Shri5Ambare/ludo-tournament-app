@@ -26,15 +26,35 @@ class GameOptions {
       );
 
   Map<String, dynamic> toJson() =>
-      {'mode': mode, 'difficulty': difficulty, 'rules': rules.toJson()};
+      {'version': 2, 'mode': mode, 'difficulty': difficulty, 'rules': rules.toJson()};
 
   factory GameOptions.fromJson(Map<String, dynamic> m, {required int turnSeconds}) =>
       GameOptions(
         mode: m['mode'] as String,
         turnSeconds: turnSeconds,
         difficulty: m['difficulty'] as String,
-        rules: CustomRules.fromJson(Map<String, dynamic>.from(m['rules'] as Map)),
+        rules: _rules(m),
       );
+
+  /// Version 1 was saved before classic Ludo became the standard. What the
+  /// player had left alone moves to the new standard; the rest is kept.
+  static CustomRules _rules(Map<String, dynamic> m) {
+    final saved = Map<String, dynamic>.from(m['rules'] as Map);
+    if (m['version'] == null) {
+      const before = {
+        'oneBringsCoinOut': true,
+        'tripleOneKillsOwn': true,
+        'tripleOneSkipsTurn': true,
+        'tripleSixBringsCoinOut': true,
+        'tripleSixForfeit': false,
+      };
+      final now = const CustomRules().toJson();
+      for (final MapEntry(:key, :value) in before.entries) {
+        if ((saved[key] ?? value) == value) saved[key] = now[key];
+      }
+    }
+    return CustomRules.fromJson(saved);
+  }
 }
 
 /// How the person holding the phone rolls.

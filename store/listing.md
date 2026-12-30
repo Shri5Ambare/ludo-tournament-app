@@ -31,7 +31,9 @@ MADE TO BE EASY
 • See where every pawn can land before you move
 • Set the time for each turn
 • Speed up the bots when you are in a hurry
-• Change 11 house rules to match how your family plays
+• Change 18 house rules to match how your family plays, once for every game
+• Tap, throw or automatic dice
+• Choose the sound of every event, or add your own
 • English and Nepali
 • Works without the internet
 
@@ -42,7 +44,7 @@ Win coins, open a gift each day, and fill your collection:
 • Dice in wood, jade, brass and Dhaka weave
 Try anything on your own table before you buy it with coins.
 
-No account needed. The game is free and shows ads on its menus, never during or between games. Watching a video for extra coins is always your choice.
+No account needed. The game is free and shows ads on its menus, never during or between games. Watching a video for extra coins or Premium is always your choice.
 
 Made in Kathmandu by SSiT Nexus.
 

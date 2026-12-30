@@ -25,6 +25,7 @@ class PlayerPlate extends StatelessWidget {
   final ValueChanged<Offset>? onSwipe; // how fast, when the die can be thrown
   final Key? dieKey;
   final bool dieAway; // it is out on the board
+  final bool homeClosed; // must cut a pawn before going home
 
   const PlayerPlate({
     super.key,
@@ -40,6 +41,7 @@ class PlayerPlate extends StatelessWidget {
     this.onSwipe,
     this.dieKey,
     this.dieAway = false,
+    this.homeClosed = false,
   });
 
   @override
@@ -94,7 +96,17 @@ class PlayerPlate extends StatelessWidget {
             else
               FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: _HomeCount(player: player, onLight: active)),
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                    if (homeClosed)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 3),
+                        child: Icon(Icons.lock_rounded,
+                            size: 16,
+                            color: active ? AppColors.marigoldDeep : AppColors.marigold,
+                            semanticLabel: tr('Must cut a pawn before going home')),
+                      ),
+                    _HomeCount(player: player, onLight: active),
+                  ])),
           ],
         ),
       ),

@@ -16,7 +16,7 @@ class HowToPlayScreen extends StatelessWidget {
       (
         const Die(value: 6, size: 52),
         'Get out of the yard',
-        'You need a 1 or a 6 to bring a pawn out. With any other number, your turn passes.'
+        'You need a 6 to bring a pawn out. With any other number, your turn passes.'
       ),
       (
         const Pawn(color: AppColors.redPlayer, size: 52),
@@ -39,9 +39,9 @@ class HowToPlayScreen extends StatelessWidget {
         'You need the exact number to reach the middle. Bring all 4 pawns home to win, or 2 in a quick game. Each one home gives another roll.'
       ),
       (
-        const Die(value: 1, size: 52),
-        'Three in a row',
-        'A 6 gives another roll, and three 6s bring out one more pawn. Three 1s send your leading pawn back to the yard.'
+        const Die(value: 6, size: 52),
+        'Three 6s in a row',
+        'A 6 gives another roll. But if you roll three 6s in a row, the third one doesn’t count and your turn passes.'
       ),
     ];
     return PageFrame(

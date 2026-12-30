@@ -14,7 +14,7 @@ class ChallengeDice {
   /// never starts with a long wait.
   bool get startsWell => [0, 1].every((p) => [0, 1].any((n) {
         final v = roll(p, n);
-        return v == 1 || v == 6;
+        return v == 6;
       }));
 
   // Our own mixing (murmur3), because Dart's Random may change between versions

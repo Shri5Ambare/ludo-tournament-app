@@ -66,6 +66,15 @@ class Motion {
     ];
   }
 
+  /// When a pawn walks past its own home lane without turning in.
+  static Duration? passesGate(List<PawnMotion> motions) {
+    for (final m in motions) {
+      final at = m.steps.indexOf(BoardPaths.lastStepBeforeLane + 1);
+      if (m.hops && at > 0) return m.start + hop * (at - 1) * m.pace;
+    }
+    return null;
+  }
+
   static Duration total(List<PawnMotion> motions) =>
       motions.fold(Duration.zero, (Duration d, m) => m.end > d ? m.end : d);
 

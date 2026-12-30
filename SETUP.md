@@ -224,7 +224,7 @@ They are cut from real recordings that are free for any use, also in paid apps (
 | Sounds | Recording |
 |--------|-----------|
 | Dice | `wooden-dice-on-wodden-table-roll` |
-| Pawns, buttons, clock, no move, cutting | `100-cc0-metal-and-wood-sfx`, `boardgame-piece-wobbles` |
+| Pawns, buttons, clock, no move, cutting, the gate | `100-cc0-metal-and-wood-sfx`, `boardgame-piece-wobbles` |
 | Your turn, a six, getting home, winning, losing | `85-short-music-jingles` by Kenney |
 | Coins, metal pot, glass | `50-rpg-sound-effects` and `interface-sounds` by Kenney |
 

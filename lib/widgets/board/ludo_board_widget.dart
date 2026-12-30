@@ -14,6 +14,7 @@ import '../../providers/game_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../ui/pawn.dart';
 import '../ui/weave.dart';
+import 'road_signs.dart';
 
 /// How the 15x15 grid is laid out on screen, turned so that one seat is always
 /// at the bottom left.
@@ -94,6 +95,8 @@ class _LudoBoardWidgetState extends ConsumerState<LudoBoardWidget>
   late final AnimationController _pulse = AnimationController(
       vsync: this, duration: const Duration(milliseconds: 900));
   List<PawnMotion> _motions = const [];
+  late final AnimationController _signs = AnimationController(vsync: this);
+  List<SignMove> _signMoves = const [];
 
   bool get _choosing =>
       widget.interactive &&
@@ -110,6 +113,13 @@ class _LudoBoardWidgetState extends ConsumerState<LudoBoardWidget>
       _travel.duration = Motion.total(motions);
       _travel.forward(from: 0);
     }
+    final signs = SignMove.between(old.gameState, widget.gameState, motions);
+    if (signs.isNotEmpty && !MediaQuery.disableAnimationsOf(context)) {
+      _signMoves = signs;
+      _signs.duration =
+          signs.map((m) => m.start + SignMove.length).reduce((a, b) => a > b ? a : b);
+      _signs.forward(from: 0);
+    }
     if (_choosing && !_pulse.isAnimating) {
       _pulse.repeat(reverse: true);
     } else if (!_choosing && _pulse.isAnimating) {
@@ -122,6 +132,7 @@ class _LudoBoardWidgetState extends ConsumerState<LudoBoardWidget>
   void dispose() {
     _travel.dispose();
     _pulse.dispose();
+    _signs.dispose();
     super.dispose();
   }
 
@@ -148,16 +159,77 @@ class _LudoBoardWidgetState extends ConsumerState<LudoBoardWidget>
                 ),
               ),
             ),
+            if (_hasGates)
+              Positioned.fill(
+                child: AnimatedBuilder(
+                  animation: _signs,
+                  builder: (_, __) => CustomPaint(painter: GatePainter(g, _gates())),
+                ),
+              ),
             Positioned.fill(
               child: AnimatedBuilder(
                 animation: Listenable.merge([_travel, _pulse]),
                 builder: (_, __) => _buildPawns(g),
               ),
             ),
+            if (_hasPairs)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: AnimatedBuilder(
+                    animation: Listenable.merge([_travel, _signs]),
+                    builder: (_, __) => CustomPaint(painter: PairPainter(g, _pairs(g))),
+                  ),
+                ),
+              ),
           ],
         );
       }),
     );
+  }
+
+  CustomRules get _rules => widget.gameState.customRules;
+  bool get _hasGates => _rules.mustCutToEnterHomeLane && _rules.cutsEnabled;
+  bool get _hasPairs => _rules.pairsBlock || (_rules.pairsAreSafe && _rules.cutsEnabled);
+
+  double _signProgress(SignMove m) => !_signs.isAnimating
+      ? 1
+      : (((_signs.duration! * _signs.value - m.start).inMicroseconds) /
+              SignMove.length.inMicroseconds)
+          .clamp(0.0, 1.0);
+
+  /// Every gate that is shut, being knocked on, or just opening.
+  List<Gate> _gates() => [
+        for (final p in widget.gameState.players)
+          if (GameEngine.homeClosed(p, _rules))
+            Gate(p.seat, knock: [
+              for (final m in _signMoves)
+                if (m.kind == SignKind.gateKnock && m.place == p.seat) _signProgress(m)
+            ].fold(1, min))
+          else
+            for (final m in _signMoves)
+              if (m.kind == SignKind.gateOpens && m.place == p.seat && _signProgress(m) < 1)
+                Gate(p.seat, open: _signProgress(m))
+      ];
+
+  List<PairSign> _pairs(BoardGeometry g) {
+    final signs = <PairSign>[];
+    for (final p in widget.gameState.players) {
+      if (p.hasWon) continue;
+      final standing = <int, Token>{};
+      for (final t in p.tokens) {
+        if (!t.isActive || t.position >= BoardPaths.homeLaneStart || _motionOf(t) != null) continue;
+        final first = standing.putIfAbsent(t.position, () => t);
+        if (first.id == t.id || signs.any((s) => s.token == first)) continue;
+        final square = (t.position + BoardPaths.playerStartIndex[p.seat]) % 52;
+        signs.add(PairSign(first, g.pawn(t, t.position),
+            blocks: _rules.pairsBlock,
+            bump: [
+              for (final m in _signMoves)
+                if (m.kind == SignKind.pairBump && m.place == square) _signProgress(m)
+            ].fold(1, min)));
+      }
+    }
+    return signs;
   }
 
   Widget _buildPawns(BoardGeometry g) {

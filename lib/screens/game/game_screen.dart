@@ -8,6 +8,7 @@ import '../../core/constants/app_constants.dart';
 import '../../core/motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../../game_engine/challenge.dart';
+import '../../game_engine/game_engine.dart';
 import '../../models/game_models.dart';
 import '../../models/game_options.dart';
 import '../../providers/challenge_provider.dart';
@@ -410,6 +411,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           : null,
       dieKey: _dieKeys[p.index],
       dieAway: _flight?.player == p.index,
+      homeClosed: GameEngine.homeClosed(p, s.customRules),
     );
   }
 

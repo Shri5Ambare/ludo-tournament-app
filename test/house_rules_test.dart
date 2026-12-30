@@ -19,6 +19,7 @@ import 'package:ludo_tournament_app/screens/game/game_lobby_screen.dart';
 import 'package:ludo_tournament_app/screens/game/game_screen.dart';
 import 'package:ludo_tournament_app/screens/settings/rules_screen.dart';
 import 'package:ludo_tournament_app/services/audio_service.dart';
+import 'package:ludo_tournament_app/widgets/board/road_signs.dart';
 import 'package:ludo_tournament_app/widgets/game/player_plate.dart';
 import 'package:ludo_tournament_app/widgets/game/thrown_die.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -63,9 +64,9 @@ void main() {
     test('which numbers bring a pawn out', () {
       List<int> out(CustomRules r) =>
           [for (var d = 1; d <= 6; d++) if (movable(game(r), d).isNotEmpty) d];
-      expect(out(const CustomRules()), [1, 6]);
-      expect(out(const CustomRules(oneBringsCoinOut: false)), [6]);
-      expect(out(const CustomRules(sixBringsCoinOut: false)), [1]);
+      expect(out(const CustomRules()), [6], reason: 'classic Ludo');
+      expect(out(const CustomRules(oneBringsCoinOut: true)), [1, 6]);
+      expect(out(const CustomRules(oneBringsCoinOut: true, sixBringsCoinOut: false)), [1]);
       expect(out(const CustomRules(anyBringsCoinOut: true)), [1, 2, 3, 4, 5, 6]);
       expect(out(const CustomRules(oneBringsCoinOut: false, sixBringsCoinOut: false)), [6],
           reason: 'a game nobody can start would never end');
@@ -148,11 +149,69 @@ void main() {
     test('the player is only asked when the choice matters', () {
       GameState roll(List<int> mine, int die) => GameEngine.applyDiceRoll(
           place(game(const CustomRules()), [mine, [-1, -1, -1, -1]]), die);
-      expect(roll([-1, -1, -1, -1], 1).players[0].activeTokens, hasLength(1),
+      expect(roll([-1, -1, -1, -1], 6).players[0].activeTokens, hasLength(1),
           reason: 'four pawns in the yard are the same choice');
       expect(roll([7, 7, -1, -1], 3).hasRolled, isFalse, reason: 'two on one square');
       expect(roll([7, 9, -1, -1], 3).movableTokenIds, [0, 1]);
       expect(roll([7, -1, -1, -1], 6).movableTokenIds, hasLength(4));
+    });
+
+    test('a third six in a row is not played', () {
+      final s = place(game(const CustomRules()), [[5, 9, -1, -1], [-1, -1, -1, -1]]);
+      var now = s;
+      for (var i = 0; i < 2; i++) {
+        now = GameEngine.applyDiceRoll(now, 6);
+        now = GameEngine.moveToken(now, 0);
+        expect(now.currentPlayerIndex, 0, reason: 'a six gives another turn');
+      }
+      expect(GameEngine.losesTurn(now, 6), isTrue);
+      expect(GameEngine.losesTurn(now, 5), isFalse);
+      final lost = GameEngine.applyDiceRoll(now, 6);
+      expect(lost.currentPlayerIndex, 1);
+      expect(lost.players[0].tokens, now.players[0].tokens);
+      expect(lost.eventLog.last, 'P0 rolled 3 sixes and lost the turn.');
+      // Three 1s mean nothing in classic Ludo
+      now = s;
+      for (var i = 0; i < 3; i++) {
+        now = GameEngine.applyDiceRoll(now.copyWith(currentPlayerIndex: 0), 1);
+        now = GameEngine.moveToken(now, 0);
+      }
+      expect(now.players[0].tokens[0].position, 8);
+    });
+
+    test('the way home stays shut until a pawn is cut', () {
+      const rules = CustomRules(mustCutToEnterHomeLane: true);
+      final s = place(game(rules), [[49, 24, -1, -1], [1, -1, -1, -1]]);
+      expect(GameEngine.homeClosed(s.players[0], rules), isTrue);
+      final past = GameEngine.moveToken(s.copyWith(diceValue: 3), 0);
+      expect(past.players[0].tokens[0].position, 0, reason: 'round again');
+      expect(past.eventLog.last, 'P0 must cut a pawn before going home.');
+      expect(Motion.passesGate(Motion.between(s, past)), Motion.hop);
+      expect(SignMove.between(s, past, Motion.between(s, past)).single.kind, SignKind.gateKnock);
+
+      final cut = GameEngine.moveToken(s.copyWith(diceValue: 3), 1);
+      expect(GameEngine.homeClosed(cut.players[0], rules), isFalse);
+      expect(cut.eventLog.last, 'P0 cut a pawn. The way home is open!');
+      final sign = SignMove.between(s, cut, Motion.between(s, cut)).single;
+      expect(sign.kind, SignKind.gateOpens);
+      expect(sign.start, Motion.total(Motion.between(s, cut)), reason: 'after the cut pawn is back');
+      expect(GameEngine.moveToken(cut.copyWith(diceValue: 3, currentPlayerIndex: 0), 0)
+          .players[0].tokens[0].position, 53);
+      expect(GameEngine.homeClosed(s.players[0], const CustomRules()), isFalse);
+      expect(
+          GameEngine.homeClosed(s.players[0],
+              const CustomRules(mustCutToEnterHomeLane: true, cutsEnabled: false)),
+          isFalse);
+    });
+
+    test('a blocked pawn shows which pair stops it', () {
+      const rules = CustomRules(pairsBlock: true);
+      final s = place(game(rules), [[27, -1, -1, -1], [3, 3, -1, -1]])
+          .copyWith(isRolling: true, lastDiceValue: 4);
+      final after = GameEngine.applyDiceRoll(s.copyWith(isRolling: false), 4);
+      expect(after.eventLog.last, "P0 can't get past the two pawns.");
+      final sign = SignMove.between(s, after, const []).single;
+      expect((sign.kind, sign.place), (SignKind.pairBump, 29));
     });
 
     test('any mix of rules plays to the end with every bot', () {
@@ -223,6 +282,22 @@ void main() {
           isNot(contains('customRules')));
     });
 
+    test('rules saved before the classic standard keep only what was changed', () async {
+      SharedPreferences.setMockInitialValues({
+        'gameOptions': '{"mode":"classic","difficulty":"hard","rules":{"oneBringsCoinOut":true,'
+            '"tripleOneKillsOwn":true,"tripleOneSkipsTurn":false,"tripleSixBringsCoinOut":true,'
+            '"tripleSixForfeit":false,"mustCutToEnterHomeLane":true}}',
+      });
+      final c = await open();
+      final now = c.read(settingsProvider).options;
+      expect(now.rules, const CustomRules(mustCutToEnterHomeLane: true));
+      // Going back to the old way is a choice, and stays
+      await c.read(settingsProvider.notifier).setOptions(
+          now.copyWith(rules: now.rules.copyWith(oneBringsCoinOut: true)));
+      expect((await open()).read(settingsProvider).options.rules,
+          const CustomRules(mustCutToEnterHomeLane: true, oneBringsCoinOut: true));
+    });
+
     test('unreadable rules fall back to the standard game', () async {
       SharedPreferences.setMockInitialValues({'gameOptions': '{oops', 'turnTimerSeconds': 60});
       final s = (await open()).read(settingsProvider);
@@ -259,7 +334,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('House rules'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Only 6'));
+      await tester.tap(find.text('1 or 6'));
       await tester.pumpAndSettle();
       final block = find.widgetWithText(SwitchListTile, 'Two pawns together block the road');
       await tester.scrollUntilVisible(block, 200, scrollable: find.byType(Scrollable).first);
@@ -273,7 +348,7 @@ void main() {
       await tester.tap(find.text('Start game'));
       await tester.pumpAndSettle();
       expect(started!['customRules'],
-          const CustomRules(oneBringsCoinOut: false, pairsBlock: true));
+          const CustomRules(oneBringsCoinOut: true, pairsBlock: true));
     });
   });
 
@@ -417,6 +492,24 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1200));
       expect(find.text('Asha cut Bot!'), findsOneWidget);
       expect(find.text('Tap the die to roll'), findsOneWidget, reason: 'cutting gives another turn');
+      await close(tester);
+    });
+
+    testWidgets('the lock leaves the plate when the gate opens', (tester) async {
+      await openGame(tester, RollStyle.tap);
+      final game = c.read(gameProvider.notifier);
+      game.state = place(game.state!, [[24, 2, -1, -1], [1, -1, -1, -1]]).copyWith(
+          customRules: const CustomRules(mustCutToEnterHomeLane: true, pairsBlock: true),
+          diceValue: 3, lastDiceValue: 3, hasRolled: true, phase: GamePhase.moving, movableTokenIds: [0, 1]);
+      await tester.pump();
+      expect(find.byIcon(Icons.lock_rounded), findsNWidgets(2));
+      game.selectToken(0);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byIcon(Icons.lock_rounded), findsNWidgets(2), reason: 'not before the pawn lands');
+      await tester.pump(const Duration(milliseconds: 1000));
+      expect(find.byIcon(Icons.lock_rounded), findsOneWidget);
+      expect(find.text('Asha cut a pawn. The way home is open!'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 400)); // while the gate swings
       await close(tester);
     });
 

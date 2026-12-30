@@ -109,6 +109,10 @@ const Map<String, String> nepaliWords = {
   'Pawns can be cut': 'गोटी काट्न मिल्छ',
   "Two pawns together can't be cut": 'जोडी गोटी काट्न मिल्दैन',
   'Two pawns together block the road': 'जोडी गोटीले बाटो रोक्छ',
+  'A shield marks them.': 'ढालको चिन्ह देखिन्छ।',
+  'A barrier shows that nobody else can pass.': 'अरू कोही जान नमिल्ने अवरोध देखिन्छ।',
+  'A locked gate closes your home lane until you cut a pawn.':
+      'गोटी नकाटुन्जेल घर जाने बाटोमा ताला लागेको ढोका रहन्छ।',
   'Bad luck': 'पालो गुम्ने',
   'Getting home': 'घर पुग्ने',
   'You need the exact number to get home': 'घर पुग्न ठ्याक्कै अङ्क चाहिन्छ',
@@ -173,6 +177,10 @@ const Map<String, String> nepaliWords = {
       '{name}को लगातार ३ एक्का। अगाडिको गोटी फर्कियो।',
   '{name} rolled 3 ones and lost the turn.': '{name}को लगातार ३ एक्का। पालो गयो।',
   '{name} had no move.': '{name}को चल्न मिल्ने गोटी छैन।',
+  "{name} can't get past the two pawns.": 'जोडी गोटीले {name}को बाटो रोक्यो।',
+  '{name} cut a pawn. The way home is open!': '{name}ले गोटी काट्यो। घरको बाटो खुल्यो!',
+  '{name} must cut a pawn before going home.': 'घर जान {name}ले पहिले गोटी काट्नुपर्छ।',
+  'Must cut a pawn before going home': 'घर जानुअघि गोटी काट्नुपर्छ',
   '{name} cut {other}!': '{name}को गोटीले {other}को गोटी काट्यो!',
 
   // Results
@@ -423,6 +431,7 @@ const Map<String, String> nepaliWords = {
   'Bringing a pawn out': 'गोटी निस्कँदा',
   'Cutting a pawn': 'गोटी काटिँदा',
   'A pawn gets home': 'गोटी घर पुग्दा',
+  'The way home opens': 'घरको बाटो खुल्दा',
   'Last 5 seconds of a turn': 'पालोको अन्तिम ५ सेकेन्ड',
   'Getting coins': 'सिक्का पाउँदा',
   'Winning': 'जित्दा',
@@ -495,8 +504,8 @@ const Map<String, String> nepaliWords = {
   // How to play
   'How to play': 'कसरी खेल्ने',
   'Get out of the yard': 'गोटी बाहिर निकाल्नुहोस्',
-  'You need a 1 or a 6 to bring a pawn out. With any other number, your turn passes.':
-      'गोटी बाहिर निकाल्न १ वा ६ चाहिन्छ। अरू अङ्क आए पालो अर्कोमा जान्छ।',
+  'You need a 6 to bring a pawn out. With any other number, your turn passes.':
+      'गोटी बाहिर निकाल्न ६ चाहिन्छ। अरू अङ्क आए पालो अर्कोमा जान्छ।',
   'Go all the way round': 'पूरै घुमाउनुहोस्',
   'Tap the die, then tap the pawn you want to move. Pawns follow the path, then turn up the lane of their own colour.':
       'पासामा थिच्नुहोस्, अनि चाल्न चाहेको गोटीमा थिच्नुहोस्। गोटी बाटो घुमेर आफ्नै रङको लहरमा छिर्छ।',
@@ -509,9 +518,9 @@ const Map<String, String> nepaliWords = {
   'Get home': 'घर पुर्‍याउनुहोस्',
   'You need the exact number to reach the middle. Bring all 4 pawns home to win, or 2 in a quick game. Each one home gives another roll.':
       'बीचमा पुग्न ठ्याक्कै मिल्ने अङ्क चाहिन्छ। जित्न ४ वटै गोटी घर पुर्‍याउनुहोस्, छिटो खेलमा २ वटा। हरेक गोटी घर पुगे फेरि पासा फाल्न पाइन्छ।',
-  'Three in a row': 'लगातार तीन',
-  'A 6 gives another roll, and three 6s bring out one more pawn. Three 1s send your leading pawn back to the yard.':
-      '६ आए फेरि पासा फाल्न पाइन्छ, र लगातार ३ छक्काले अर्को गोटी निकाल्छ। लगातार ३ एक्का आए अगाडिको गोटी सुरुमै फर्कन्छ।',
+  'Three 6s in a row': 'लगातार तीन छक्का',
+  'A 6 gives another roll. But if you roll three 6s in a row, the third one doesn’t count and your turn passes.':
+      '६ आए फेरि पासा फाल्न पाइन्छ। तर लगातार ३ छक्का आए तेस्रो छक्का गनिँदैन र पालो अर्कोमा जान्छ।',
   'Your house rules can change some of this. Find them in Settings.':
       'आफ्नै नियमले यीमध्ये केही फेर्न सक्छ। सेटिङमा भेटिन्छ।',
 };

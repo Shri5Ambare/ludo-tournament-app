@@ -296,7 +296,7 @@ void main() {
       await settle(tester, 2);
       await tester.tap(find.text('Start game'));
       await settle(tester, 2);
-      expect(find.text('You need a 1 or a 6 to bring a pawn out'), findsOneWidget);
+      expect(find.text('You need a 6 to bring a pawn out'), findsOneWidget);
 
       final game = container.read(gameProvider.notifier);
       final s = game.state!;

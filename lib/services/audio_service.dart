@@ -68,6 +68,14 @@ class AudioService {
   Future<void> playTokenHome({bool felt = true}) =>
       _play(SoundEvent.home, 'token_home', felt ? Buzz.home : null);
 
+  /// The first cut opens a player's home lane, where the rules ask for one.
+  Future<void> playGateOpen({bool felt = true}) =>
+      _play(SoundEvent.gateOpen, 'gate_open', felt ? Buzz.gateOpen : null);
+
+  /// A pawn walks past its home lane while that is still shut.
+  Future<void> playGateShut({bool felt = true}) =>
+      _play(SoundEvent.noMove, 'gate_shut', felt ? Buzz.noMove : null);
+
   /// Each of the last seconds of a turn.
   Future<void> playClock() => _play(SoundEvent.clock, 'clock_tick', Buzz.clock);
 
@@ -97,6 +105,7 @@ class AudioService {
       SoundEvent.pawnOut => 'pawn_out',
       SoundEvent.cut => 'token_cut',
       SoundEvent.home => 'token_home',
+      SoundEvent.gateOpen => 'gate_open',
       SoundEvent.clock => 'clock_tick',
       SoundEvent.coins => 'coins',
       SoundEvent.win => 'game_win',

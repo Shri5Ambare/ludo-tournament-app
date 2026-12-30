@@ -126,13 +126,16 @@ void main() {
       var s = place(place(newGame(2, mode: GameMode.master), 0, 0, 1), 0, 1, 3);
       for (var i = 0; i < 3; i++) {
         expect(s.currentPlayerIndex, 0);
-        s = GameEngine.moveToken(GameEngine.applyDiceRoll(s, 6), 0);
+        s = GameEngine.applyDiceRoll(s, 6);
+        if (s.hasRolled) s = GameEngine.moveToken(s, 0); // the third isn't played
       }
       expect(s.currentPlayerIndex, 1);
+      expect(s.players[0].tokens[0].position, 13);
     });
 
-    test("three 1s across a player's own turns send their lead token home", () {
-      var s = place(place(newGame(2), 0, 0, 20), 0, 1, 3);
+    test("three 1s across a player's own turns can send their lead token home", () {
+      const rules = CustomRules(tripleOneKillsOwn: true, tripleOneSkipsTurn: true);
+      var s = place(place(newGame(2, rules: rules), 0, 0, 20), 0, 1, 3);
       for (var i = 0; i < 2; i++) {
         s = GameEngine.moveToken(GameEngine.applyDiceRoll(s, 1), 0);
         s = GameEngine.applyDiceRoll(s, 3); // opponent has nothing to move

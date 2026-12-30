@@ -18,16 +18,16 @@ class CustomRules extends Equatable {
   /// Show safe cells / stars on board (default: on)
   final bool safeZonesEnabled;
 
-  /// 3 consecutive rolls of 1 sends one of YOUR OWN coins back to home (default: on)
+  /// 3 consecutive rolls of 1 sends one of YOUR OWN coins back to home (default: off)
   final bool tripleOneKillsOwn;
 
-  /// Skip a turn on 3 consecutive rolls of 1 (default: on)
+  /// Skip a turn on 3 consecutive rolls of 1 (default: off)
   final bool tripleOneSkipsTurn;
 
-  /// 3 consecutive rolls of 6 brings a coin out (works alongside sixBringsCoinOut, default: on)
+  /// 3 consecutive rolls of 6 brings a coin out (works alongside sixBringsCoinOut, default: off)
   final bool tripleSixBringsCoinOut;
 
-  /// 3 consecutive rolls of 6 → turn forfeited (default: off in Neo-Classic)
+  /// The third 6 in a row can't be used, and the turn passes (default: on)
   final bool tripleSixForfeit;
 
   /// Gains another turn on cutting an opponent's coin (default: on)
@@ -42,7 +42,7 @@ class CustomRules extends Equatable {
   /// Must cut the opponent's coin if it is cuttable (i.e. forced cut) (default: optional)
   final bool mustCutIfCuttable;
 
-  /// 1 brings a coin out from home (default: on)
+  /// 1 brings a coin out from home (default: off)
   final bool oneBringsCoinOut;
 
   /// Any number brings a coin out (default: off)
@@ -73,15 +73,15 @@ class CustomRules extends Equatable {
     this.sixGivesExtraTurn = true,
     this.sixBringsCoinOut = true,
     this.safeZonesEnabled = true,
-    this.tripleOneKillsOwn = true,
-    this.tripleOneSkipsTurn = true,
-    this.tripleSixBringsCoinOut = true,
-    this.tripleSixForfeit = false,
+    this.tripleOneKillsOwn = false,
+    this.tripleOneSkipsTurn = false,
+    this.tripleSixBringsCoinOut = false,
+    this.tripleSixForfeit = true,
     this.cutGrantsExtraTurn = true,
     this.homeGrantsExtraTurn = true,
     this.mustCutToEnterHomeLane = false,
     this.mustCutIfCuttable = false,
-    this.oneBringsCoinOut = true,
+    this.oneBringsCoinOut = false,
     this.anyBringsCoinOut = false,
     this.startPawnsOut = 0,
     this.oneGivesExtraTurn = false,
@@ -119,6 +119,8 @@ class CustomRules extends Equatable {
     'endAtFirstWin': endAtFirstWin,
   };
 
+  /// Reads saved rules. A rule missing from an old save gets the value it had
+  /// then, so a game in progress doesn't change.
   factory CustomRules.fromJson(Map<String, dynamic> json) => CustomRules(
     sixGivesExtraTurn: json['sixGivesExtraTurn'] ?? true,
     sixBringsCoinOut: json['sixBringsCoinOut'] ?? json['requireSixToStart'] ?? true,

@@ -23,6 +23,17 @@ class GameEngine {
   static bool canEnterHomeLane(Player player, CustomRules rules) =>
       !rules.mustCutToEnterHomeLane || !rules.cutsEnabled || player.hasCut;
 
+  /// Whether [player]'s home lane is shut until they cut a pawn.
+  static bool homeClosed(Player player, CustomRules rules) =>
+      !player.hasWon && !canEnterHomeLane(player, rules);
+
+  /// Whether [diceValue] is a third six in a row that ends the turn unused.
+  static bool losesTurn(GameState s, int diceValue) =>
+      diceValue == 6 &&
+      s.consecutiveSixes >= 2 &&
+      s.customRules.tripleSixForfeit &&
+      !s.customRules.tripleSixBringsCoinOut;
+
   /// Whether a roll of [diceValue] brings a pawn out of the yard.
   static bool bringsOut(int diceValue, CustomRules rules) =>
       rules.anyBringsCoinOut ||
@@ -34,19 +45,27 @@ class GameEngine {
       int diceValue, CustomRules rules) {
     if (token.isFinished) return null;
     if (token.isAtHome) return bringsOut(diceValue, rules) ? 0 : null;
+    if (blockedAt(players, player, token, diceValue, rules) != null) return null;
     final canEnter = canEnterHomeLane(player, rules);
-    if (rules.pairsBlock) {
-      for (var i = 1; i <= diceValue; i++) {
-        final step = BoardPaths.advance(token.position, i, canEnterHomeLane: canEnter);
-        if (step == null || step >= BoardPaths.homeLaneStart) break;
-        final square = (step + BoardPaths.playerStartIndex[player.seat]) % 52;
-        if (players.any((p) => p.index != player.index && _isPairAt(p, square))) {
-          return null;
-        }
-      }
-    }
     return BoardPaths.advance(token.position, diceValue, canEnterHomeLane: canEnter) ??
         (rules.exactHome ? null : BoardPaths.finishStep);
+  }
+
+  /// The square on the main path where another player's pair stops [token] from
+  /// moving [diceValue] squares, or null if the road is free.
+  static int? blockedAt(List<Player> players, Player player, Token token,
+      int diceValue, CustomRules rules) {
+    if (!rules.pairsBlock || !token.isActive) return null;
+    final canEnter = canEnterHomeLane(player, rules);
+    for (var i = 1; i <= diceValue; i++) {
+      final step = BoardPaths.advance(token.position, i, canEnterHomeLane: canEnter);
+      if (step == null || step >= BoardPaths.homeLaneStart) break;
+      final square = (step + BoardPaths.playerStartIndex[player.seat]) % 52;
+      if (players.any((p) => p.index != player.index && _isPairAt(p, square))) {
+        return square;
+      }
+    }
+    return null;
   }
 
   static bool _isPairAt(Player owner, int absPos) =>
@@ -167,6 +186,17 @@ class GameEngine {
         return p.tokens.where((t) => t.isAtHome).length >
                oldP.tokens.where((t) => t.isAtHome).length;
       });
+    }
+
+    // With a cut needed first, say when the way home stays shut or opens
+    if (homeClosed(currentPlayer, rules)) {
+      if (cutHappened) {
+        log.add(tr('{name} cut a pawn. The way home is open!', {'name': currentPlayer.name}));
+      } else if (!token.isAtHome &&
+          token.position <= BoardPaths.lastStepBeforeLane &&
+          (newPosition > BoardPaths.lastStepBeforeLane || newPosition < token.position)) {
+        log.add(tr('{name} must cut a pawn before going home.', {'name': currentPlayer.name}));
+      }
     }
 
     // Update hasCut flag
@@ -318,6 +348,21 @@ class GameEngine {
       }
     }
 
+    if (losesTurn(state, diceValue)) {
+      log.add(tr('{name} rolled 3 sixes and lost the turn.', {'name': player.name}));
+      return state.copyWith(
+        players: players,
+        diceValue: 0,
+        lastDiceValue: diceValue,
+        hasRolled: false,
+        currentPlayerIndex: _nextActivePlayer(players, player.index),
+        phase: GamePhase.rolling,
+        movableTokenIds: [],
+        consecutiveSixes: 0,
+        eventLog: _trimLog(log),
+      );
+    }
+
     final sWithDice = state.copyWith(
       players: players,
       diceValue: diceValue,
@@ -329,7 +374,10 @@ class GameEngine {
     final movable = getMovableTokens(sWithDice, players[player.index], diceValue);
 
     if (movable.isEmpty) {
-      log.add(tr('{name} had no move.', {'name': player.name}));
+      final blocked = player.tokens
+          .any((t) => blockedAt(players, player, t, diceValue, rules) != null);
+      log.add(tr(blocked ? "{name} can't get past the two pawns." : '{name} had no move.',
+          {'name': player.name}));
       final next = _nextActivePlayer(players, player.index);
       final s = sWithDice.copyWith(
         hasRolled: true,

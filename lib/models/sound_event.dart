@@ -12,6 +12,7 @@ enum SoundEvent {
   pawnOut('Bringing a pawn out'),
   cut('Cutting a pawn'),
   home('A pawn gets home'),
+  gateOpen('The way home opens'),
   clock('Last 5 seconds of a turn'),
   coins('Getting coins'),
   win('Winning', longest: Duration(seconds: 15)),

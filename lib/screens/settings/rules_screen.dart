@@ -18,7 +18,7 @@ class RulesScreen extends ConsumerWidget {
     // The three switches for coming out are one choice on this page
     const comingOut = {'oneBringsCoinOut', 'sixBringsCoinOut', 'anyBringsCoinOut'};
     return mine.keys.where((k) => !comingOut.contains(k) && mine[k] != standard[k]).length +
-        (_out(rules) == _Out.oneOrSix ? 0 : 1);
+        (_out(rules) == _Out.six ? 0 : 1);
   }
 
   static _Out _out(CustomRules r) => r.anyBringsCoinOut
@@ -36,10 +36,14 @@ class RulesScreen extends ConsumerWidget {
     void set(CustomRules rules) =>
         ref.read(settingsProvider.notifier).setOptions(options.copyWith(rules: rules));
     Widget rule(String label, bool value, CustomRules Function(bool) write,
-            {bool enabled = true}) =>
+            {bool enabled = true, String? note}) =>
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(tr(label), style: AppType.body(fontSize: 17, height: 1.3)),
+          subtitle: note == null
+              ? null
+              : Text(tr(note),
+                  style: AppType.body(fontSize: 15, height: 1.3, color: AppColors.inkSoft)),
           value: value && enabled,
           onChanged: !enabled
               ? null
@@ -74,8 +78,8 @@ class RulesScreen extends ConsumerWidget {
         label('Number that brings a pawn out'),
         ChoiceBar(
           options: const [
-            (_Out.oneOrSix, '1 or 6'),
             (_Out.six, 'Only 6'),
+            (_Out.oneOrSix, '1 or 6'),
             (_Out.one, 'Only 1'),
             (_Out.any, 'Any'),
           ],
@@ -107,12 +111,16 @@ class RulesScreen extends ConsumerWidget {
         rule('Stars are safe squares', r.safeZonesEnabled,
             (v) => r.copyWith(safeZonesEnabled: v), enabled: r.cutsEnabled),
         rule("Two pawns together can't be cut", r.pairsAreSafe || r.pairsBlock,
-            (v) => r.copyWith(pairsAreSafe: v), enabled: r.cutsEnabled && !r.pairsBlock),
-        rule('Two pawns together block the road', r.pairsBlock, (v) => r.copyWith(pairsBlock: v)),
+            (v) => r.copyWith(pairsAreSafe: v),
+            enabled: r.cutsEnabled && !r.pairsBlock, note: 'A shield marks them.'),
+        rule('Two pawns together block the road', r.pairsBlock, (v) => r.copyWith(pairsBlock: v),
+            note: 'A barrier shows that nobody else can pass.'),
         rule('You must cut when you can', r.mustCutIfCuttable,
             (v) => r.copyWith(mustCutIfCuttable: v), enabled: r.cutsEnabled),
         rule('You must cut before going home', r.mustCutToEnterHomeLane,
-            (v) => r.copyWith(mustCutToEnterHomeLane: v), enabled: r.cutsEnabled),
+            (v) => r.copyWith(mustCutToEnterHomeLane: v),
+            enabled: r.cutsEnabled,
+            note: 'A locked gate closes your home lane until you cut a pawn.'),
         const SectionTitle('Bad luck'),
         rule('Three 6s lose the turn', r.tripleSixForfeit, (v) => r.copyWith(tripleSixForfeit: v)),
         rule('Three 1s send your lead pawn back', r.tripleOneKillsOwn,

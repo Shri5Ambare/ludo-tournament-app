@@ -6,6 +6,7 @@ import '../../core/constants/board_paths.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/game_models.dart';
 import '../ui/controls.dart';
+import '../ui/tap.dart';
 import '../ui/pawn.dart';
 
 /// Everything about how a game is played, shared by single games and
@@ -97,7 +98,7 @@ class GameOptionsForm extends StatelessWidget {
           subtitle: Text(changed == 0 ? tr('Standard rules') : tr('{n} changed', {'n': changed}),
               style: AppType.body(fontSize: 14, color: AppColors.inkSoft)),
           trailing: const Icon(Icons.tune_rounded, color: AppColors.primary),
-          onTap: () => _editRules(context),
+          onTap: withTap(context, () => _editRules(context)),
         ),
       ),
     ]);
@@ -135,7 +136,7 @@ class GameOptionsForm extends StatelessWidget {
                 child: Row(children: [
                   Expanded(child: Text(tr('House rules'), style: AppType.display(fontSize: 26))),
                   TextButton(
-                    onPressed: () => setSheet(() => rules = const CustomRules()),
+                    onPressed: withTap(ctx, () => setSheet(() => rules = const CustomRules())),
                     child: Text(tr('Reset'),
                         style: AppType.body(fontWeight: FontWeight.w600, color: AppColors.primary)),
                   ),
@@ -148,7 +149,10 @@ class GameOptionsForm extends StatelessWidget {
                       contentPadding: const EdgeInsets.symmetric(horizontal: 20),
                       title: Text(tr(label), style: AppType.body(fontSize: 16)),
                       value: read(rules),
-                      onChanged: (v) => setSheet(() => rules = write(rules, v)),
+                      onChanged: (v) {
+                        feelOf(ctx).playTap();
+                        setSheet(() => rules = write(rules, v));
+                      },
                     ),
                 ]),
               ),
@@ -210,7 +214,7 @@ class SeatRow extends StatelessWidget {
                           width: 1.5, color: isBot ? AppColors.primary : AppColors.cottonEdge),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
-                    onPressed: () => onBotChanged!(!isBot),
+                    onPressed: withTap(context, () => onBotChanged!(!isBot)),
                     icon: Icon(isBot ? Icons.smart_toy_rounded : Icons.person_rounded, size: 18),
                     label: Text(tr(isBot ? 'Bot' : 'Person'),
                         style: AppType.body(fontSize: 15, fontWeight: FontWeight.w600)),

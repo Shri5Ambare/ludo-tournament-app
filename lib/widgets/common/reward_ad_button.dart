@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/l10n/words.dart';
 import '../../core/ads/ad_service.dart';
 import '../../core/theme/app_theme.dart';
+import '../../services/audio_service.dart';
 import '../../services/stats_service.dart';
 import '../ui/controls.dart';
 
@@ -40,7 +41,9 @@ class _RewardAdButtonState extends ConsumerState<RewardAdButton> {
     if (!mounted) return;
     ref.read(statsProvider).log(
         'reward_ad', {'place': widget.place, 'finished': earned ? 'yes' : 'no'});
-    if (earned) widget.onEarned();
+    if (!earned) return;
+    ref.read(audioServiceProvider).playCoins();
+    widget.onEarned();
   }
 
   @override

@@ -10,6 +10,7 @@ import '../../core/theme/board_themes.dart';
 import '../../core/theme/collection.dart';
 import '../../providers/profile_provider.dart';
 import '../../providers/settings_provider.dart';
+import '../../services/audio_service.dart';
 import '../../services/stats_service.dart';
 import '../../widgets/board/ludo_board_widget.dart';
 import '../../widgets/common/ad_banner.dart';
@@ -17,6 +18,7 @@ import '../../widgets/common/reward_ad_button.dart';
 import '../../widgets/ui/controls.dart';
 import '../../widgets/ui/die.dart';
 import '../../widgets/ui/pawn.dart';
+import '../../widgets/ui/tap.dart';
 
 /// Boards, pawns and dice, bought with coins won in games.
 class CollectionScreen extends ConsumerStatefulWidget {
@@ -115,7 +117,8 @@ class _ItemTile extends ConsumerWidget {
       button: true,
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
-        onTap: () => _preview(context, item),
+        enableFeedback: false,
+        onTap: withTap(context, () => _preview(context, item)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           _picture(),
           const SizedBox(height: 10),
@@ -270,6 +273,7 @@ class _PreviewSheet extends ConsumerWidget {
     return Column(children: [
       BlockButton.text(tr('Buy for {n} coins', {'n': item.price}), onPressed: () {
         if (!ref.read(ownedProvider.notifier).buy(item)) return;
+        ref.read(audioServiceProvider).playCoins();
         ref.read(statsProvider).log('item_bought', {'item': item.key, 'price': item.price});
         use();
       }),
@@ -292,12 +296,15 @@ class _TryDieState extends State<_TryDie> {
 
   Future<void> _roll() async {
     if (_rolling) return;
+    final feel = feelOf(context)..playDiceRoll();
     setState(() {
       _rolling = true;
       _value = Random().nextInt(6) + 1;
     });
     await Future.delayed(Motion.roll);
-    if (mounted) setState(() => _rolling = false);
+    if (!mounted) return;
+    feel.playDieLanded();
+    setState(() => _rolling = false);
   }
 
   @override

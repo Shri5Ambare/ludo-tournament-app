@@ -3,6 +3,7 @@ import '../../core/l10n/words.dart';
 import '../../core/theme/app_theme.dart';
 import '../../providers/missions_provider.dart';
 import 'controls.dart';
+import 'tap.dart';
 
 /// One mission with how far along it is.
 class MissionRow extends StatelessWidget {
@@ -32,7 +33,8 @@ class MissionRow extends StatelessWidget {
         ),
         child: InkWell(
           borderRadius: box,
-          onTap: onSwap,
+          enableFeedback: false,
+          onTap: withTap(context, onSwap),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

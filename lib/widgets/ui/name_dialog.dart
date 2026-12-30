@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/l10n/words.dart';
 import '../../core/theme/app_theme.dart';
+import 'tap.dart';
 
 /// Asks for the player's name. Null if they close it.
 Future<String?> askForName(BuildContext context,
@@ -19,7 +20,7 @@ Future<String?> askForName(BuildContext context,
       ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.pop(ctx, field.text),
+            onPressed: withTap(ctx, () => Navigator.pop(ctx, field.text)),
             child: Text(tr('Save name'),
                 style: AppType.body(fontWeight: FontWeight.w600, color: AppColors.primary))),
       ],

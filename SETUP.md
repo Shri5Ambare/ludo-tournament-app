@@ -217,7 +217,7 @@ Or via Dashboard: **Database → Replication → Tables** → toggle each table.
 
 ## 3. 🎵 Sounds
 
-Sound effects are included in `assets/audio/` as `.wav` files. To use your own, replace a file and keep its name. `hop_1.wav` to `hop_6.wav` hold one tap per square, 150 ms apart, to match `Motion.hop` in `lib/core/motion.dart`.
+Sound effects are included in `assets/audio/` as `.wav` files. `lib/services/audio_service.dart` lists when each one plays, and `lib/services/haptics.dart` holds the vibration that goes with it. To use your own, replace a file and keep its name. `hop_1.wav` to `hop_6.wav` hold one tap per square, 150 ms apart, to match `Motion.hop` in `lib/core/motion.dart`.
 
 ---
 

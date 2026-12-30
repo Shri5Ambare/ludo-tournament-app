@@ -23,6 +23,7 @@ import '../../widgets/board/ludo_board_widget.dart';
 import '../../widgets/common/game_chat_widget.dart';
 import '../../widgets/game/player_plate.dart';
 import '../../widgets/ui/controls.dart';
+import '../../widgets/ui/tap.dart';
 
 class GameScreen extends ConsumerStatefulWidget {
   final Map<String, dynamic> config;
@@ -325,7 +326,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           tooltip: tr('Leave game'),
           icon: const Icon(Icons.arrow_back_rounded),
           color: AppColors.cotton,
-          onPressed: _confirmExit,
+          onPressed: withTap(context, _confirmExit),
         ),
         Expanded(
           child: Text(title,
@@ -339,16 +340,19 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             isSelected: s.fastBots,
             icon: const Icon(Icons.fast_forward_rounded),
             color: s.fastBots ? AppColors.marigold : AppColors.cotton,
-            onPressed: () {
+            onPressed: withTap(context, () {
               ref.read(gameProvider.notifier).setFastBots(!s.fastBots);
               ref.read(settingsProvider.notifier).setFastBots(!s.fastBots);
-            },
+            }),
           ),
         IconButton(
           tooltip: tr(soundOn ? 'Turn sound off' : 'Turn sound on'),
           icon: Icon(soundOn ? Icons.volume_up_rounded : Icons.volume_off_rounded),
           color: AppColors.cotton,
-          onPressed: ref.read(settingsProvider.notifier).toggleSound,
+          onPressed: () {
+            ref.read(settingsProvider.notifier).toggleSound();
+            feelOf(context).playTap(); // after the change, so turning it on is heard
+          },
         ),
       ]),
     );
@@ -451,11 +455,11 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             : 'It stays saved. You can continue it from the home screen.')),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
+              onPressed: withTap(ctx, () => Navigator.pop(ctx, false)),
               child: Text(tr('Keep playing'),
                   style: AppType.body(fontWeight: FontWeight.w600, color: AppColors.primary))),
           TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
+              onPressed: withTap(ctx, () => Navigator.pop(ctx, true)),
               child: Text(tr('Leave'),
                   style: AppType.body(fontWeight: FontWeight.w600, color: AppColors.error))),
         ],

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/l10n/words.dart';
 import '../../core/theme/app_theme.dart';
 import 'weave.dart';
+import 'tap.dart';
 
 /// The app's main button: a painted block that sinks when pressed.
 class BlockButton extends StatefulWidget {
@@ -60,7 +61,8 @@ class _BlockButtonState extends State<BlockButton> {
 
   @override
   Widget build(BuildContext context) {
-    final enabled = widget.onPressed != null;
+    final onPressed = withTap(context, widget.onPressed);
+    final enabled = onPressed != null;
     final color = enabled ? widget.color : AppColors.cottonEdge;
     final ink = !enabled
         ? AppColors.inkSoft
@@ -75,14 +77,14 @@ class _BlockButtonState extends State<BlockButton> {
         onShowFocusHighlight: (f) => setState(() => _focused = f),
         actions: {
           ActivateIntent: CallbackAction<ActivateIntent>(
-              onInvoke: (_) => widget.onPressed?.call()),
+              onInvoke: (_) => onPressed?.call()),
         },
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTapDown: enabled ? (_) => setState(() => _down = true) : null,
           onTapCancel: () => setState(() => _down = false),
           onTapUp: (_) => setState(() => _down = false),
-          onTap: widget.onPressed,
+          onTap: onPressed,
           child: Container(
             decoration: BoxDecoration(
               color: AppColors.darken(color, .28),
@@ -148,7 +150,8 @@ class WovenAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) => AppBar(
         title: Text(tr(title)),
         leading: BackButton(
-            onPressed: onBack ?? () => Navigator.of(context).maybePop()),
+            onPressed: withTap(
+                context, onBack ?? () => Navigator.of(context).maybePop())),
         actions: actions,
         bottom: const PreferredSize(
             preferredSize: Size.fromHeight(14), child: WeaveBand()),
@@ -190,7 +193,8 @@ class ChoiceBar<T> extends StatelessWidget {
                   selected: v == value,
                   child: InkWell(
                     borderRadius: BorderRadius.circular(10),
-                    onTap: () => onChanged(v),
+                    enableFeedback: false,
+                    onTap: withTap(context, () => onChanged(v)),
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 160),
                       height: 48,

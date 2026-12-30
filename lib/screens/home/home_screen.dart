@@ -20,6 +20,7 @@ import '../../widgets/ui/controls.dart';
 import '../../widgets/ui/die.dart';
 import '../../widgets/ui/pawn.dart';
 import '../../widgets/ui/trophy.dart';
+import '../../widgets/ui/tap.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -190,7 +191,8 @@ class HomeScreen extends ConsumerWidget {
           Expanded(
             child: InkWell(
               borderRadius: BorderRadius.circular(16),
-              onTap: () => context.push('/profile'),
+              enableFeedback: false,
+              onTap: withTap(context, () => context.push('/profile')),
               child: Padding(
                 padding: const EdgeInsets.all(6),
                 child: Row(children: [
@@ -222,7 +224,7 @@ class HomeScreen extends ConsumerWidget {
           const SizedBox(width: 4),
           IconButton(
             tooltip: tr('Settings'),
-            onPressed: () => context.push('/settings'),
+            onPressed: withTap(context, () => context.push('/settings')),
             icon: const Icon(Icons.settings_rounded, color: AppColors.cotton),
           ),
         ]),
@@ -292,7 +294,8 @@ class HomeScreen extends ConsumerWidget {
         for (final (label, icon, route) in items)
           Expanded(
             child: InkWell(
-              onTap: () => context.push(route),
+              enableFeedback: false,
+              onTap: withTap(context, () => context.push(route)),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [

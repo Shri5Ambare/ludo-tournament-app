@@ -10,6 +10,7 @@ import '../../providers/challenge_provider.dart';
 import '../../providers/cup_provider.dart';
 import '../../providers/missions_provider.dart';
 import '../../providers/profile_provider.dart';
+import '../../services/audio_service.dart';
 import '../../widgets/common/reward_ad_button.dart';
 import '../../widgets/ui/controls.dart';
 import '../../widgets/ui/mission_row.dart';
@@ -57,7 +58,11 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && !_lost && !MediaQuery.disableAnimationsOf(context)) _confetti.play();
+      if (!mounted) return;
+      if (_coins > 0 || (_cup?.wonCup ?? false) || _missions.any((m) => m.done)) {
+        ref.read(audioServiceProvider).playCoins();
+      }
+      if (!_lost && !MediaQuery.disableAnimationsOf(context)) _confetti.play();
     });
   }
 

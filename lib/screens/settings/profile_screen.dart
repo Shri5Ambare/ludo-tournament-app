@@ -9,6 +9,7 @@ import '../../providers/profile_provider.dart';
 import '../../widgets/ui/controls.dart';
 import '../../widgets/ui/name_dialog.dart';
 import '../../widgets/ui/pawn.dart';
+import '../../widgets/ui/tap.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -44,7 +45,7 @@ class ProfileScreen extends ConsumerWidget {
           IconButton(
             tooltip: tr('Change your name'),
             icon: const Icon(Icons.edit_rounded, color: AppColors.primary),
-            onPressed: () => _rename(context, ref, p.shownName),
+            onPressed: withTap(context, () => _rename(context, ref, p.shownName)),
           ),
         ]),
         const SizedBox(height: 16),
@@ -76,14 +77,14 @@ class ProfileScreen extends ConsumerWidget {
           leading: const Icon(Icons.shelves, color: AppColors.primary),
           title: Text(tr('Your trophies'), style: AppType.body(fontSize: 17)),
           trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => context.push('/cup'),
+          onTap: withTap(context, () => context.push('/cup')),
         ),
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.emoji_events_rounded, color: AppColors.primary),
           title: Text(tr('Past tournaments'), style: AppType.body(fontSize: 17)),
           trailing: const Icon(Icons.chevron_right_rounded),
-          onTap: () => context.push('/tournament/history'),
+          onTap: withTap(context, () => context.push('/tournament/history')),
         ),
       ]),
     );

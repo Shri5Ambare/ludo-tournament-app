@@ -13,6 +13,7 @@ import '../../widgets/ui/pawn.dart';
 import '../../widgets/ui/weave.dart';
 import '../../providers/saved_game_provider.dart';
 import '../game/open_match.dart';
+import '../../widgets/ui/tap.dart';
 
 class TournamentBracketScreen extends ConsumerWidget {
   final String tournamentId;
@@ -49,11 +50,11 @@ class TournamentBracketScreen extends ConsumerWidget {
         appBar: AppBar(
           backgroundColor: AppColors.table,
           title: Text(t.name),
-          leading: BackButton(onPressed: () => context.go('/home')),
+          leading: BackButton(onPressed: withTap(context, () => context.go('/home'))),
           actions: [
             if (!t.isComplete)
               TextButton(
-                onPressed: () => _end(context, ref),
+                onPressed: withTap(context, () => _end(context, ref)),
                 child: Text(tr('End it'),
                     style: AppType.body(
                         fontSize: 16, fontWeight: FontWeight.w600, color: AppColors.cotton)),
@@ -247,11 +248,11 @@ class TournamentBracketScreen extends ConsumerWidget {
         content: Text(tr('Results so far will be lost.')),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
+              onPressed: withTap(ctx, () => Navigator.pop(ctx, false)),
               child: Text(tr('Keep it'),
                   style: AppType.body(fontWeight: FontWeight.w600, color: AppColors.primary))),
           TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
+              onPressed: withTap(ctx, () => Navigator.pop(ctx, true)),
               child: Text(tr('End it'),
                   style: AppType.body(fontWeight: FontWeight.w600, color: AppColors.error))),
         ],

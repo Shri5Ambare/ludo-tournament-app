@@ -2,6 +2,8 @@
 import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/game_models.dart';
+import '../models/game_options.dart';
+import 'settings_provider.dart';
 import '../game_engine/challenge.dart';
 import '../game_engine/game_engine.dart';
 import '../game_engine/match_tally.dart';
@@ -83,7 +85,7 @@ class GameNotifier extends StateNotifier<GameState?> {
     _save();
     _announceTurn();
     _startTurnTimer();
-    _triggerAIIfNeeded();
+    _playForThem();
   }
 
   /// Carries on with a saved game.
@@ -100,7 +102,7 @@ class GameNotifier extends StateNotifier<GameState?> {
     state = saved.game.copyWith(fastBots: fastBots);
     _announceTurn();
     _startTurnTimer();
-    _triggerAIIfNeeded();
+    _playForThem();
   }
 
   void _save() {
@@ -124,7 +126,7 @@ class GameNotifier extends StateNotifier<GameState?> {
     _paused = false;
     if (state == null || state!.isFinished) return;
     _startTurnTimer();
-    _triggerAIIfNeeded();
+    _playForThem();
   }
 
   /// The next roll of the player on turn.
@@ -210,13 +212,21 @@ class GameNotifier extends StateNotifier<GameState?> {
     _cancelTimers();
     final pace = Motion.paceOf(s);
     final felt = !s.currentPlayer.isAI;
-    _audio.playDiceRoll(fast: pace < 1, felt: felt);
+    final thrown = felt &&
+        !s.isOnline &&
+        _ref.read(settingsProvider).rollStyle == RollStyle.swipe;
+    final tumble = thrown ? Motion.throwDie : Motion.roll * pace;
+    if (thrown) {
+      _audio.playDiceThrow();
+    } else {
+      _audio.playDiceRoll(fast: pace < 1, felt: felt);
+    }
     _tally += MatchTally.ofRoll(s.currentPlayer, value);
     final hasMove =
         GameEngine.getMovableTokens(s, s.currentPlayer, value).isNotEmpty;
-    state = s.copyWith(isRolling: true, lastDiceValue: value);
+    state = s.copyWith(isRolling: true, isThrown: thrown, lastDiceValue: value);
     if (felt) {
-      _effectTimer = Timer(Motion.roll * pace, () {
+      _effectTimer = Timer(tumble, () {
         if (!hasMove) {
           _audio.playNoMove();
         } else if (value == 6) {
@@ -227,7 +237,7 @@ class GameNotifier extends StateNotifier<GameState?> {
       });
     }
     _after(
-        (Motion.roll + (hasMove ? Motion.readRoll : Motion.readNoMove)) * pace,
+        tumble + (hasMove ? Motion.readRoll : Motion.readNoMove) * pace,
         () {
       final rolled = state!.copyWith(isRolling: false);
       _commit(rolled, GameEngine.applyDiceRoll(rolled, value));
@@ -259,7 +269,7 @@ class GameNotifier extends StateNotifier<GameState?> {
         _audio.playHops(move.steps.length - 1, fast: move.pace < 1, felt: felt);
       }
     }
-    state = after.copyWith(isMoving: true);
+    state = after.copyWith(isMoving: true, moverIndex: before.currentPlayerIndex);
     final landing = hops.isEmpty ? Duration.zero : hops.first.length;
     _effectTimer = Timer(landing, () {
       final cut = motions.where((m) => !m.hops);
@@ -298,7 +308,7 @@ class GameNotifier extends StateNotifier<GameState?> {
     _save();
     _announceTurn();
     _startTurnTimer();
-    _triggerAIIfNeeded();
+    _playForThem();
   }
 
   /// Tells a person that it is their turn, but not again for an extra roll.
@@ -350,10 +360,20 @@ class GameNotifier extends StateNotifier<GameState?> {
     });
   }
 
-  void _triggerAIIfNeeded() {
+  /// Bots play their own turns, and people can have the die rolled for them.
+  void _playForThem() {
     final s = state;
-    if (s == null || s.isFinished || _paused || !s.currentPlayer.isAI) return;
+    if (s == null || s.isFinished || _paused) return;
     _aiTimer?.cancel();
+    if (!s.currentPlayer.isAI) {
+      if (s.hasRolled ||
+          s.isOnline ||
+          _ref.read(settingsProvider).rollStyle != RollStyle.auto) {
+        return;
+      }
+      _aiTimer = Timer(Motion.autoRollWaits, rollDice);
+      return;
+    }
     _aiTimer = Timer(Motion.botThinks * Motion.paceOf(s), () {
       final s = state;
       if (s == null || s.isFinished || !s.currentPlayer.isAI) return;

@@ -9,6 +9,7 @@ import '../../core/motion.dart';
 import '../../core/theme/app_theme.dart';
 import '../../game_engine/challenge.dart';
 import '../../models/game_models.dart';
+import '../../models/game_options.dart';
 import '../../providers/challenge_provider.dart';
 import '../../providers/chat_provider.dart';
 import '../../providers/cup_provider.dart';
@@ -22,6 +23,8 @@ import '../../services/stats_service.dart';
 import '../../widgets/board/ludo_board_widget.dart';
 import '../../widgets/common/game_chat_widget.dart';
 import '../../widgets/game/player_plate.dart';
+import '../../widgets/game/thrown_die.dart';
+import '../../widgets/setup/roll_style_choice.dart';
 import '../../widgets/ui/controls.dart';
 import '../../widgets/ui/tap.dart';
 
@@ -36,7 +39,13 @@ class GameScreen extends ConsumerStatefulWidget {
 class _GameScreenState extends ConsumerState<GameScreen> {
   bool _started = false; // false while the provider still holds the last game
   bool _navigated = false;
-  bool _asking = false; // the leave question is open
+  bool _asking = false; // the leave question or the settings are open
+  final _tableKey = GlobalKey();
+  final _boardKey = GlobalKey();
+  final _dieKeys = List.generate(4, (_) => GlobalKey());
+  DieFlight? _flight;
+  GameState? _landed; // the table before the pawns now travelling set off
+  Offset _swipe = Offset.zero;
   ShakeDetector? _shakeDetector;
   late final AppLifecycleListener _lifecycle;
 
@@ -194,10 +203,16 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen(gameProvider, (before, now) {
+      if (now != null && now.isRolling && now.isThrown && !(before?.isRolling ?? false)) {
+        _throwDie(now);
+      }
+    });
     final s = ref.watch(gameProvider);
     if (s == null || !_started) {
       return const Scaffold(backgroundColor: AppColors.table);
     }
+    if (!s.isMoving) _landed = s;
     if (s.isFinished && !s.isBusy && !_navigated) {
       _navigated = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -221,7 +236,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             // The plate holding the die needs more room for the name
             final room = box.maxWidth - 10;
             bool active(int corner) =>
-                !s.isFinished && inCorner(corner)?.index == s.currentPlayerIndex;
+                !_over(s) && inCorner(corner)?.index == s.shownPlayer.index;
             double width(int corner, int other) =>
                 room * (active(corner) ? .6 : active(other) ? .4 : .5);
             Widget sized(int corner, int other, bool mirrored) => SizedBox(
@@ -245,7 +260,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       child: Scaffold(
         backgroundColor: AppColors.table,
         body: SafeArea(
-          child: Stack(children: [
+          child: Stack(key: _tableKey, children: [
             Column(children: [
               _topBar(s),
               Expanded(
@@ -264,6 +279,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                         Padding(
                           padding: const EdgeInsets.fromLTRB(6, 14, 6, 18),
                           child: LudoBoardWidget(
+                              key: _boardKey,
                               gameState: s,
                               bottomLeftSeat: bottomLeft,
                               boardId: widget.config['boardId'] as String?),
@@ -276,7 +292,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                           onTap: ref.read(gameProvider.notifier).rollDice,
                           child: _prompt(s),
                         ),
-                        if (s.onlyBotsLeft)
+                        if (s.onlyBotsLeft && !s.isMoving)
                           Padding(
                             padding: const EdgeInsets.fromLTRB(48, 0, 48, 12),
                             child: BlockButton.text('See results',
@@ -289,6 +305,13 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                 )),
               ),
             ]),
+            if (_flight case final flight?)
+              Positioned.fill(
+                child: ThrownDie(
+                    key: ObjectKey(flight),
+                    flight: flight,
+                    onDone: () => setState(() => _flight = null)),
+              ),
             if (ref.watch(chatProvider.select((c) => c.isOpen)))
               Positioned(
                 left: 0,
@@ -334,16 +357,12 @@ class _GameScreenState extends ConsumerState<GameScreen> {
               style: AppType.display(fontSize: 22, color: AppColors.cotton)),
         ),
         if (s.isOnline) const ChatFab(),
-        if (!s.isOnline && s.players.any((p) => p.isAI))
+        if (!s.isOnline)
           IconButton(
-            tooltip: tr(s.fastBots ? 'Bots: fast. Slow them down' : 'Bots: normal. Speed them up'),
-            isSelected: s.fastBots,
-            icon: const Icon(Icons.fast_forward_rounded),
-            color: s.fastBots ? AppColors.marigold : AppColors.cotton,
-            onPressed: withTap(context, () {
-              ref.read(gameProvider.notifier).setFastBots(!s.fastBots);
-              ref.read(settingsProvider.notifier).setFastBots(!s.fastBots);
-            }),
+            tooltip: tr('Die and bot speed'),
+            icon: const Icon(Icons.tune_rounded),
+            color: AppColors.cotton,
+            onPressed: s.isFinished ? null : withTap(context, _changeSettings),
           ),
         IconButton(
           tooltip: tr(soundOn ? 'Turn sound off' : 'Turn sound on'),
@@ -358,9 +377,14 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     );
   }
 
-  Widget _plate(GameState s, Player? p, {required bool mirrored}) {
-    if (p == null) return const SizedBox(height: PlayerPlate.height);
-    final active = p.index == s.currentPlayerIndex && !s.isFinished;
+  /// Won for everyone to see: the last pawn has reached home.
+  static bool _over(GameState s) => s.isFinished && !s.isMoving;
+
+  Widget _plate(GameState s, Player? player, {required bool mirrored}) {
+    if (player == null) return const SizedBox(height: PlayerPlate.height);
+    // Places and pawns home change when the pawn lands, not when it sets off
+    final p = s.isMoving ? _landed?.players[player.index] ?? player : player;
+    final active = p.index == s.shownPlayer.index && !_over(s);
     final canRoll = active &&
         !s.isBusy &&
         !s.hasRolled &&
@@ -378,25 +402,98 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           : null,
       secondsLeft: s.remainingTurnSeconds,
       onRoll: canRoll ? ref.read(gameProvider.notifier).rollDice : null,
+      onSwipe: canRoll && _rollStyle == RollStyle.swipe
+          ? (speed) {
+              _swipe = speed;
+              ref.read(gameProvider.notifier).rollDice();
+            }
+          : null,
+      dieKey: _dieKeys[p.index],
+      dieAway: _flight?.player == p.index,
     );
+  }
+
+  RollStyle get _rollStyle => ref.watch(settingsProvider.select((v) => v.rollStyle));
+
+  /// Sends the die across the board, the way it was swiped if it was.
+  void _throwDie(GameState s) {
+    final swipe = _swipe;
+    _swipe = Offset.zero;
+    if (!mounted || MediaQuery.disableAnimationsOf(context)) return;
+    final table = _tableKey.currentContext?.findRenderObject() as RenderBox?;
+    final board = _boardKey.currentContext?.findRenderObject() as RenderBox?;
+    final die = _dieKeys[s.currentPlayerIndex].currentContext?.findRenderObject() as RenderBox?;
+    if (table == null || board == null || die == null) return;
+    setState(() => _flight = DieFlight(
+          player: s.currentPlayerIndex,
+          value: s.lastDiceValue,
+          from: die.localToGlobal(die.size.center(Offset.zero), ancestor: table),
+          board: board.localToGlobal(Offset.zero, ancestor: table) & board.size,
+          swipe: swipe,
+        ));
+  }
+
+  /// What can be changed in the middle of a game.
+  Future<void> _changeSettings() async {
+    if (_asking) return;
+    final game = ref.read(gameProvider.notifier);
+    _asking = true;
+    game.pause();
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      backgroundColor: AppColors.cotton,
+      builder: (_) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          child: Consumer(builder: (_, ref, __) {
+            final fast = ref.watch(settingsProvider.select((v) => v.fastBots));
+            final bots = ref.watch(
+                gameProvider.select((g) => g?.players.any((p) => p.isAI) ?? false));
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const RollStyleChoice(),
+                if (bots) ...[
+                  const SectionTitle('Bot speed'),
+                  ChoiceBar(
+                    options: const [(false, 'Normal'), (true, 'Fast')],
+                    value: fast,
+                    onChanged: (v) {
+                      ref.read(gameProvider.notifier).setFastBots(v);
+                      ref.read(settingsProvider.notifier).setFastBots(v);
+                    },
+                  ),
+                ],
+              ],
+            );
+          }),
+        ),
+      ),
+    );
+    _asking = false;
+    if (mounted && !_navigated) game.resume();
   }
 
   /// Says what to do now, with the last thing that happened underneath.
   Widget _prompt(GameState s) {
-    final p = s.currentPlayer;
+    final p = s.shownPlayer;
     final people = s.players.where((p) => !p.isAI).length;
     final stuck = !p.isAI &&
-        !s.isFinished &&
-        !s.isRolling &&
+        !_over(s) &&
+        !s.isBusy &&
+        !s.customRules.anyBringsCoinOut &&
         s.phase == GamePhase.rolling &&
         p.tokens.every((t) => t.isAtHome || t.isFinished);
     final String now;
-    if (s.isFinished) {
+    if (_over(s)) {
       final winner = s.rankedPlayers.first.name;
       now = winner == tr(ProfileNotifier.noName)
           ? tr('You win!')
           : tr('{name} wins!', {'name': winner});
-    } else if (s.onlyBotsLeft) {
+    } else if (s.onlyBotsLeft && !s.isMoving) {
       now = people > 1
           ? tr('Only bots are left')
           : tr('You finished in place {n}',
@@ -405,14 +502,24 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       now = p.isAI ? tr("{name}'s turn", {'name': p.name}) : tr('Rolling');
     } else if (p.isAI) {
       now = tr("{name}'s turn", {'name': p.name});
+    } else if (s.isMoving) {
+      now = tr('Moving');
     } else if (s.phase == GamePhase.moving) {
       now = people > 1
           ? tr('{name}, choose a pawn', {'name': p.name})
           : tr('Choose a pawn');
     } else {
-      now = people > 1
-          ? tr('{name}, tap the die', {'name': p.name})
-          : tr('Tap the die to roll');
+      now = switch (_rollStyle) {
+        RollStyle.auto => people > 1
+            ? tr("{name}'s turn", {'name': p.name})
+            : tr('Your turn'),
+        RollStyle.swipe => people > 1
+            ? tr('{name}, swipe the die', {'name': p.name})
+            : tr('Swipe the die to throw it'),
+        RollStyle.tap => people > 1
+            ? tr('{name}, tap the die', {'name': p.name})
+            : tr('Tap the die to roll'),
+      };
     }
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 72, minWidth: double.infinity),
@@ -427,12 +534,16 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         ),
         Text(
             stuck
-                ? tr(s.customRules.sixBringsCoinOut
-                    ? 'You need a 1 or a 6 to bring a pawn out'
-                    : 'You need a 1 to bring a pawn out')
-                : s.isRolling || s.eventLog.isEmpty
-                    ? ''
-                    : s.eventLog.last,
+                ? tr(!s.customRules.oneBringsCoinOut
+                    ? 'You need a 6 to bring a pawn out'
+                    : s.customRules.sixBringsCoinOut
+                        ? 'You need a 1 or a 6 to bring a pawn out'
+                        : 'You need a 1 to bring a pawn out')
+                : s.isMoving
+                    ? tr('{name} rolled a {n}', {'name': p.name, 'n': s.lastDiceValue})
+                    : s.isRolling || s.eventLog.isEmpty
+                        ? ''
+                        : s.eventLog.last,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: AppType.body(fontSize: 15, color: const Color(0xFFB9D3D2), height: 1.4)),

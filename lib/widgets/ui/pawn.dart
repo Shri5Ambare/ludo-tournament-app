@@ -13,7 +13,8 @@ class Pawn extends ConsumerWidget {
   final Color color;
   final double size;
   final PawnSet? set;
-  const Pawn({super.key, required this.color, required this.size, this.set});
+  final bool outlined; // stands out on squares of its own colour
+  const Pawn({super.key, required this.color, required this.size, this.set, this.outlined = false});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => CustomPaint(
@@ -23,7 +24,8 @@ class Pawn extends ConsumerWidget {
             set?.shape ??
                 (ref.watch(settingsProvider
                         .select((s) => s.onTable(CollectionKind.pawns))) as PawnSet)
-                    .shape),
+                    .shape,
+            outlined),
       );
 }
 
@@ -32,7 +34,8 @@ class Pawn extends ConsumerWidget {
 class PawnPainter extends CustomPainter {
   final Color color;
   final PawnShape shape;
-  const PawnPainter(this.color, [this.shape = PawnShape.pawn]);
+  final bool outlined;
+  const PawnPainter(this.color, [this.shape = PawnShape.pawn, this.outlined = false]);
 
   static const _brass = Color(0xFFE3B448);
   static const _cream = Color(0xFFFFF4D9);
@@ -45,6 +48,27 @@ class PawnPainter extends CustomPainter {
     canvas.save();
     canvas.scale(size.width); // draw in a 1x1 box
     _oval(canvas, .53, .88, .74, .22, const Color(0x40000000));
+    if (outlined) {
+      // The same shape in cloth white, nudged all round, makes an even edge
+      canvas.saveLayer(
+          const Rect.fromLTRB(-.5, -.5, 1.5, 1.5),
+          Paint()
+            ..colorFilter =
+                const ColorFilter.mode(AppColors.cotton, BlendMode.srcIn));
+      for (var i = 0; i < 12; i++) {
+        final way = Offset.fromDirection(i * pi / 6, .045);
+        canvas.save();
+        canvas.translate(way.dx, way.dy);
+        _shape(canvas);
+        canvas.restore();
+      }
+      canvas.restore();
+    }
+    _shape(canvas);
+    canvas.restore();
+  }
+
+  void _shape(Canvas canvas) {
     switch (shape) {
       case PawnShape.pawn:
         _turnedBody(canvas);
@@ -69,7 +93,6 @@ class PawnPainter extends CustomPainter {
       case PawnShape.mountain:
         _mountain(canvas);
     }
-    canvas.restore();
   }
 
   void _oval(Canvas c, double x, double y, double w, double h, Color color) =>
@@ -291,7 +314,7 @@ class PawnPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(PawnPainter old) => old.color != color || old.shape != shape;
+  bool shouldRepaint(PawnPainter old) => old.color != color || old.shape != shape || old.outlined != outlined;
 }
 
 /// Small pictures woven into the middle of each yard on some boards.

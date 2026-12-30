@@ -8,14 +8,14 @@ class PawnMotion {
   final int tokenId;
   final List<int> steps; // positions visited, starting where the pawn stood
   final Duration start;
-  final bool hops; // false when a cut pawn slides home
+  final bool hops; // false when a cut pawn runs back to its yard
   final double pace;
 
   const PawnMotion(this.playerIndex, this.tokenId, this.steps, this.start,
       this.hops, this.pace);
 
   Duration get length =>
-      (hops ? Motion.hop * (steps.length - 1) : Motion.slideHome) * pace;
+      (hops ? Motion.hop * (steps.length - 1) : Motion.sentHome(steps.first)) * pace;
   Duration get end => start + length;
 }
 
@@ -23,11 +23,16 @@ class PawnMotion {
 /// the next turn never starts before the pawns have landed.
 class Motion {
   static const Duration roll = Duration(milliseconds: 650);
+  /// A die thrown across the board, until it lies still.
+  static const Duration throwDie = Duration(milliseconds: 950);
   static const Duration readRoll = Duration(milliseconds: 200);
   static const Duration readNoMove = Duration(milliseconds: 750);
   static const Duration hop = Duration(milliseconds: 150);
-  static const Duration slideHome = Duration(milliseconds: 380);
+
+  /// A cut pawn runs all the way back, so a longer way takes a little longer.
+  static Duration sentHome(int from) => Duration(milliseconds: 480 + 9 * from);
   static const Duration botThinks = Duration(milliseconds: 450);
+  static const Duration autoRollWaits = Duration(milliseconds: 650);
 
   static const double fastPace = .4;
 

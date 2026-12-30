@@ -1,5 +1,6 @@
 // lib/widgets/game/player_plate.dart
 import 'dart:math';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import '../../core/l10n/words.dart';
 import '../../core/theme/app_theme.dart';
@@ -21,6 +22,9 @@ class PlayerPlate extends StatelessWidget {
   final double? timeLeft; // 0..1, null when no one is being timed
   final int secondsLeft;
   final VoidCallback? onRoll;
+  final ValueChanged<Offset>? onSwipe; // how fast, when the die can be thrown
+  final Key? dieKey;
+  final bool dieAway; // it is out on the board
 
   const PlayerPlate({
     super.key,
@@ -33,6 +37,9 @@ class PlayerPlate extends StatelessWidget {
     required this.timeLeft,
     required this.secondsLeft,
     required this.onRoll,
+    this.onSwipe,
+    this.dieKey,
+    this.dieAway = false,
   });
 
   @override
@@ -97,9 +104,21 @@ class PlayerPlate extends StatelessWidget {
     return Semantics(
       button: ready,
       label: ready ? tr('Roll the die, {name}', {'name': player.name}) : null,
-      child: GestureDetector(
+      child: RawGestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: onRoll,
+        gestures: {
+          TapGestureRecognizer:
+              GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
+                  TapGestureRecognizer.new, (r) => r.onTap = onRoll),
+          if (onSwipe != null)
+            PanGestureRecognizer:
+                GestureRecognizerFactoryWithHandlers<PanGestureRecognizer>(
+                    PanGestureRecognizer.new,
+                    (r) => r
+                      // Quicker than the scroll view around the board
+                      ..gestureSettings = const DeviceGestureSettings(touchSlop: 6)
+                      ..onEnd = (d) => onSwipe!(d.velocity.pixelsPerSecond)),
+        },
         // Changes at once: a fade would leave the name unreadable halfway
         child: Container(
           height: height,
@@ -123,7 +142,10 @@ class PlayerPlate extends StatelessWidget {
 
   Widget _dieSlot() => Semantics(
         label: rolling || dieValue == 0 ? null : tr('Die shows {n}', {'n': dieValue}),
-        child: Die(value: dieValue, rolling: rolling, pace: pace, size: 52),
+        child: Opacity(
+            key: dieKey,
+            opacity: dieAway ? 0 : 1,
+            child: Die(value: dieValue, rolling: rolling && !dieAway, pace: pace, size: 52)),
       );
 }
 

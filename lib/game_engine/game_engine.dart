@@ -21,12 +21,48 @@ class GameEngine {
 
   /// Whether [player] may turn into its home lane under [rules].
   static bool canEnterHomeLane(Player player, CustomRules rules) =>
-      !rules.mustCutToEnterHomeLane || player.hasCut;
+      !rules.mustCutToEnterHomeLane || !rules.cutsEnabled || player.hasCut;
+
+  /// Whether a roll of [diceValue] brings a pawn out of the yard.
+  static bool bringsOut(int diceValue, CustomRules rules) =>
+      rules.anyBringsCoinOut ||
+      (diceValue == 1 && rules.oneBringsCoinOut) ||
+      (diceValue == 6 && (rules.sixBringsCoinOut || !rules.oneBringsCoinOut));
+
+  /// Where [token] of [player] lands with [diceValue], or null if it can't move.
+  static int? destination(List<Player> players, Player player, Token token,
+      int diceValue, CustomRules rules) {
+    if (token.isFinished) return null;
+    if (token.isAtHome) return bringsOut(diceValue, rules) ? 0 : null;
+    final canEnter = canEnterHomeLane(player, rules);
+    if (rules.pairsBlock) {
+      for (var i = 1; i <= diceValue; i++) {
+        final step = BoardPaths.advance(token.position, i, canEnterHomeLane: canEnter);
+        if (step == null || step >= BoardPaths.homeLaneStart) break;
+        final square = (step + BoardPaths.playerStartIndex[player.seat]) % 52;
+        if (players.any((p) => p.index != player.index && _isPairAt(p, square))) {
+          return null;
+        }
+      }
+    }
+    return BoardPaths.advance(token.position, diceValue, canEnterHomeLane: canEnter) ??
+        (rules.exactHome ? null : BoardPaths.finishStep);
+  }
+
+  static bool _isPairAt(Player owner, int absPos) =>
+      !owner.hasWon &&
+      owner.tokens
+              .where((t) =>
+                  t.isActive &&
+                  t.position < BoardPaths.homeLaneStart &&
+                  (t.position + BoardPaths.playerStartIndex[owner.seat]) % 52 == absPos)
+              .length >
+          1;
 
   /// Whether a [playerIndex] token landing on [position] cuts an opponent.
   static bool wouldCut(
       List<Player> players, int playerIndex, int position, CustomRules rules) {
-    if (position >= BoardPaths.homeLaneStart) return false;
+    if (!rules.cutsEnabled || position >= BoardPaths.homeLaneStart) return false;
     final absPos =
         (position + BoardPaths.playerStartIndex[players[playerIndex].seat]) % 52;
     if (rules.safeZonesEnabled && BoardPaths.safePositions.contains(absPos)) {
@@ -34,16 +70,18 @@ class GameEngine {
     }
     return players.any((p) =>
         p.index != playerIndex &&
-        p.tokens.any((t) => _isCuttableAt(p, t, absPos)));
+        p.tokens.any((t) => _isCuttableAt(p, t, absPos, rules)));
   }
 
   /// Players who already finished are out of the game, so in Quick mode their
   /// leftover tokens can't be cut.
-  static bool _isCuttableAt(Player owner, Token t, int absPos) =>
+  static bool _isCuttableAt(Player owner, Token t, int absPos, CustomRules rules) =>
+      rules.cutsEnabled &&
       !owner.hasWon &&
       t.state == TokenState.active &&
       t.position < BoardPaths.homeLaneStart &&
-      (t.position + BoardPaths.playerStartIndex[owner.seat]) % 52 == absPos;
+      (t.position + BoardPaths.playerStartIndex[owner.seat]) % 52 == absPos &&
+      !((rules.pairsAreSafe || rules.pairsBlock) && _isPairAt(owner, absPos));
 
   static List<int> getMovableTokens(GameState state, Player player, int diceValue) {
     final rules = state.customRules;
@@ -53,21 +91,11 @@ class GameEngine {
     final cutMoves = <int>[];
 
     for (final token in player.tokens) {
-      if (token.isFinished) continue;
-
-      if (token.isAtHome) {
-        if (diceValue == 1 || (diceValue == 6 && rules.sixBringsCoinOut)) {
-          movable.add(token.id);
-        }
-        continue;
-      }
-
-      final newPos = BoardPaths.advance(token.position, diceValue,
-          canEnterHomeLane: canEnterHomeLane(player, rules));
-      if (newPos == null) continue; // Overshoots home
+      final newPos = destination(state.players, player, token, diceValue, rules);
+      if (newPos == null) continue;
 
       movable.add(token.id);
-      if (wouldCut(state.players, player.index, newPos, rules)) {
+      if (!token.isAtHome && wouldCut(state.players, player.index, newPos, rules)) {
         cutMoves.add(token.id);
       }
     }
@@ -100,9 +128,8 @@ class GameEngine {
       newState = TokenState.active;
       log.add(tr('{name} brought a pawn out.', {'name': currentPlayer.name}));
     } else {
-      final next = BoardPaths.advance(token.position, state.diceValue,
-          canEnterHomeLane: canEnterHomeLane(currentPlayer, rules));
-      if (next == null) return state; // Overshoot
+      final next = destination(players, currentPlayer, token, state.diceValue, rules);
+      if (next == null) return state; // Overshoot, or the road is blocked
       newPosition = next;
 
       if (newPosition == BoardPaths.finishStep) {
@@ -160,17 +187,25 @@ class GameEngine {
       if (rank == 1) winnerId = currentPlayer.index;
     }
 
-    // The game ends with one player still on the board: they take last place.
-    final gameOver = _isGameOver(players);
+    // Whoever is still on the board when the game ends is placed by how far
+    // their pawns have come.
+    final gameOver = _isGameOver(players, rules);
     if (gameOver) {
-      for (final p in players.where((p) => p.rank == 0).toList()) {
-        players[p.index] = p.copyWith(rank: players.length);
+      final left = players.where((p) => p.rank == 0).toList()
+        ..sort((a, b) {
+          final further = _progress(b).compareTo(_progress(a));
+          return further != 0 ? further : a.index.compareTo(b.index);
+        });
+      var rank = players.length - left.length;
+      for (final p in left) {
+        players[p.index] = p.copyWith(rank: ++rank);
       }
     }
 
     // Extra turn rules
     bool extraTurn = false;
     if (state.diceValue == 6 && rules.sixGivesExtraTurn) extraTurn = true;
+    if (state.diceValue == 1 && rules.oneGivesExtraTurn) extraTurn = true;
     if (cutHappened && rules.cutGrantsExtraTurn) extraTurn = true;
     if (newState == TokenState.finished && rules.homeGrantsExtraTurn) extraTurn = true;
     
@@ -201,7 +236,10 @@ class GameEngine {
     }
 
     if (extraTurn) {
-      log.add(tr('{name} got another roll.', {'name': currentPlayer.name}));
+      // After a cut or a pawn home, that is the news worth showing
+      if (!cutHappened && newState != TokenState.finished) {
+        log.add(tr('{name} got another roll.', {'name': currentPlayer.name}));
+      }
       return state.copyWith(
         players: players,
         diceValue: 0,
@@ -304,8 +342,11 @@ class GameEngine {
       return s.copyWith(diceValue: 0, hasRolled: false, remainingTurnSeconds: s.turnTimeSeconds);
     }
 
-    // Auto-move if only one token can move
-    if (movable.length == 1) {
+    // No need to ask when there is one pawn to move, or when every choice comes
+    // to the same thing: pawns in the yard, or pawns sharing a square.
+    final tokens = players[player.index].tokens;
+    int standsOn(int id) => tokens.firstWhere((t) => t.id == id).position;
+    if (movable.every((id) => standsOn(id) == standsOn(movable.first))) {
       final afterRoll = sWithDice.copyWith(
         hasRolled: true,
         phase: GamePhase.moving,
@@ -339,7 +380,7 @@ class GameEngine {
       if (i == movingPlayerIndex) continue;
       final opponent = players[i];
       final newTokens = opponent.tokens.map((t) {
-        if (!_isCuttableAt(opponent, t, movingAbsPos)) return t;
+        if (!_isCuttableAt(opponent, t, movingAbsPos, rules)) return t;
         log.add(tr('{name} cut {other}!',
             {'name': players[movingPlayerIndex].name, 'other': opponent.name}));
         return t.copyWith(state: TokenState.home, position: -1);
@@ -361,8 +402,17 @@ class GameEngine {
     return next;
   }
 
-  static bool _isGameOver(List<Player> players) {
-    return players.where((p) => !p.hasWon).length <= 1;
+  static bool _isGameOver(List<Player> players, CustomRules rules) =>
+      rules.endAtFirstWin
+          ? players.any((p) => p.hasWon)
+          : players.where((p) => !p.hasWon).length <= 1;
+
+  /// Squares covered by the pawns that count towards winning.
+  static int _progress(Player p) {
+    final steps = [
+      for (final t in p.tokens) t.isAtHome ? 0 : t.position + 1
+    ]..sort((a, b) => b.compareTo(a));
+    return steps.take(p.tokensToWin).fold(0, (a, b) => a + b);
   }
 
   static List<String> _trimLog(List<String> log) {
@@ -409,7 +459,9 @@ class GameEngine {
         aiDifficulty: cfg['difficulty'] as String? ?? AIDifficulty.medium,
         tokens: List.generate(
             AppConstants.tokensPerPlayer,
-            (j) => Token(id: j, playerIndex: i, seat: seat)),
+            (j) => j < customRules.startPawnsOut
+                ? Token(id: j, playerIndex: i, seat: seat, state: TokenState.active, position: 0)
+                : Token(id: j, playerIndex: i, seat: seat)),
         avatarEmoji: cfg['avatar'] as String? ?? '🎮',
         hasCut: false,
         tokensToWin: gameMode == GameMode.quick

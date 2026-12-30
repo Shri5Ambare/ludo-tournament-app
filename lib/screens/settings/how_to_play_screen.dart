@@ -62,7 +62,7 @@ class HowToPlayScreen extends StatelessWidget {
               ),
             ]),
           ),
-        Text(tr('House rules can change some of this. You choose them before each game.'),
+        Text(tr('Your house rules can change some of this. Find them in Settings.'),
             style: AppType.body(fontSize: 15, height: 1.4, color: AppColors.inkSoft)),
       ]),
     );

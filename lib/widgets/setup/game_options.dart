@@ -1,48 +1,27 @@
 // lib/widgets/setup/game_options.dart
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../core/l10n/words.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/board_paths.dart';
 import '../../core/theme/app_theme.dart';
-import '../../models/game_models.dart';
+import '../../providers/settings_provider.dart';
+import '../../screens/settings/rules_screen.dart';
 import '../ui/controls.dart';
 import '../ui/tap.dart';
 import '../ui/pawn.dart';
 
-/// Everything about how a game is played, shared by single games and
-/// tournaments.
-class GameOptions {
-  final String mode;
-  final int turnSeconds;
-  final String difficulty;
-  final CustomRules rules;
-  const GameOptions({
-    this.mode = GameMode.classic,
-    this.turnSeconds = AppConstants.defaultTurnSeconds,
-    this.difficulty = AIDifficulty.medium,
-    this.rules = const CustomRules(),
-  });
-
-  GameOptions copyWith(
-          {String? mode, int? turnSeconds, String? difficulty, CustomRules? rules}) =>
-      GameOptions(
-        mode: mode ?? this.mode,
-        turnSeconds: turnSeconds ?? this.turnSeconds,
-        difficulty: difficulty ?? this.difficulty,
-        rules: rules ?? this.rules,
-      );
-}
-
-class GameOptionsForm extends StatelessWidget {
-  final GameOptions value;
-  final ValueChanged<GameOptions> onChanged;
+/// How games are played. What is chosen here is kept for every game.
+class GameOptionsForm extends ConsumerWidget {
   final bool showDifficulty;
-  const GameOptionsForm(
-      {super.key, required this.value, required this.onChanged, this.showDifficulty = true});
+  const GameOptionsForm({super.key, this.showDifficulty = true});
 
   @override
-  Widget build(BuildContext context) {
-    final changed = _rules.where((r) => r.$2(value.rules) != r.$2(const CustomRules())).length;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final value = ref.watch(settingsProvider.select((s) => s.options));
+    final onChanged = ref.read(settingsProvider.notifier).setOptions;
+    final changed = RulesScreen.changes(value.rules);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       if (showDifficulty) ...[
         const SectionTitle('Bot strength'),
@@ -98,70 +77,15 @@ class GameOptionsForm extends StatelessWidget {
           subtitle: Text(changed == 0 ? tr('Standard rules') : tr('{n} changed', {'n': changed}),
               style: AppType.body(fontSize: 14, color: AppColors.inkSoft)),
           trailing: const Icon(Icons.tune_rounded, color: AppColors.primary),
-          onTap: withTap(context, () => _editRules(context)),
+          onTap: withTap(context, () => context.push('/rules')),
         ),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+        child: Text(tr('Your choices are kept for every new game.'),
+            style: AppType.body(fontSize: 15, color: AppColors.inkSoft)),
       ),
     ]);
-  }
-
-  static final List<(String, bool Function(CustomRules), CustomRules Function(CustomRules, bool))>
-      _rules = [
-    ('A 6 gives another turn', (r) => r.sixGivesExtraTurn, (r, v) => r.copyWith(sixGivesExtraTurn: v)),
-    ('A 6 brings a pawn out', (r) => r.sixBringsCoinOut, (r, v) => r.copyWith(sixBringsCoinOut: v)),
-    ('Stars are safe squares', (r) => r.safeZonesEnabled, (r, v) => r.copyWith(safeZonesEnabled: v)),
-    ('Cutting gives another turn', (r) => r.cutGrantsExtraTurn, (r, v) => r.copyWith(cutGrantsExtraTurn: v)),
-    ('Getting home gives another turn', (r) => r.homeGrantsExtraTurn, (r, v) => r.copyWith(homeGrantsExtraTurn: v)),
-    ('Three 6s bring a pawn out', (r) => r.tripleSixBringsCoinOut, (r, v) => r.copyWith(tripleSixBringsCoinOut: v)),
-    ('Three 6s lose the turn', (r) => r.tripleSixForfeit, (r, v) => r.copyWith(tripleSixForfeit: v)),
-    ('Three 1s send your lead pawn back', (r) => r.tripleOneKillsOwn, (r, v) => r.copyWith(tripleOneKillsOwn: v)),
-    ('Three 1s lose the turn', (r) => r.tripleOneSkipsTurn, (r, v) => r.copyWith(tripleOneSkipsTurn: v)),
-    ('You must cut before going home', (r) => r.mustCutToEnterHomeLane, (r, v) => r.copyWith(mustCutToEnterHomeLane: v)),
-    ('You must cut when you can', (r) => r.mustCutIfCuttable, (r, v) => r.copyWith(mustCutIfCuttable: v)),
-  ];
-
-  Future<void> _editRules(BuildContext context) async {
-    var rules = value.rules;
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: AppColors.cotton,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setSheet) => SafeArea(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(ctx).height * .8),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 12, 4),
-                child: Row(children: [
-                  Expanded(child: Text(tr('House rules'), style: AppType.display(fontSize: 26))),
-                  TextButton(
-                    onPressed: withTap(ctx, () => setSheet(() => rules = const CustomRules())),
-                    child: Text(tr('Reset'),
-                        style: AppType.body(fontWeight: FontWeight.w600, color: AppColors.primary)),
-                  ),
-                ]),
-              ),
-              Flexible(
-                child: ListView(shrinkWrap: true, children: [
-                  for (final (label, read, write) in _rules)
-                    SwitchListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-                      title: Text(tr(label), style: AppType.body(fontSize: 16)),
-                      value: read(rules),
-                      onChanged: (v) {
-                        feelOf(ctx).playTap();
-                        setSheet(() => rules = write(rules, v));
-                      },
-                    ),
-                ]),
-              ),
-            ]),
-          ),
-        ),
-      ),
-    );
-    onChanged(value.copyWith(rules: rules));
   }
 }
 

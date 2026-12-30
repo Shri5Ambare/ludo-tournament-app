@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/l10n/words.dart';
-import '../../core/constants/app_constants.dart';
 import '../../core/constants/board_paths.dart';
 import '../../models/game_models.dart';
 import '../../providers/profile_provider.dart';
@@ -26,10 +25,6 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
   late final List<bool> _isBot = List.generate(4, (i) => i > 0 && _mode != 'local');
   late final List<TextEditingController> _names = List.generate(
       4, (i) => TextEditingController(text: _defaultName(i, _isBot[i])));
-  late GameOptions _options = GameOptions(
-    mode: _mode == 'quick' ? GameMode.quick : GameMode.classic,
-    turnSeconds: ref.read(settingsProvider).turnTimerSeconds,
-  );
   int _count = 2;
 
   String _defaultName(int i, bool bot) => i == 0
@@ -57,6 +52,7 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
       });
 
   void _start() {
+    final options = ref.read(settingsProvider).options;
     final used = <String>{};
     final players = List.generate(_count, (i) {
       final typed = _names[i].text.trim();
@@ -65,14 +61,14 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
       return {
         'name': name,
         'type': _isBot[i] ? PlayerType.ai : PlayerType.human,
-        'difficulty': _options.difficulty,
+        'difficulty': options.difficulty,
       };
     });
     openMatch(context, ref, () => {
           'playerConfigs': players,
-          'gameMode': _options.mode,
-          'turnTimerSeconds': _options.turnSeconds,
-          'customRules': _options.rules,
+          'gameMode': options.mode,
+          'turnTimerSeconds': options.turnSeconds,
+          'customRules': options.rules,
         });
   }
 
@@ -80,7 +76,6 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
   Widget build(BuildContext context) => PageFrame(
         title: switch (_mode) {
           'local' => 'Pass and play',
-          'quick' => 'Quick game',
           _ => 'Play the computer',
         },
         actions: [
@@ -109,8 +104,6 @@ class _GameLobbyScreenState extends ConsumerState<GameLobbyScreen> {
                 onBotChanged: i == 0 ? null : (v) => _setBot(i, v),
               ),
             GameOptionsForm(
-              value: _options,
-              onChanged: (v) => setState(() => _options = v),
               showDifficulty: _isBot.take(_count).contains(true),
             ),
           ],

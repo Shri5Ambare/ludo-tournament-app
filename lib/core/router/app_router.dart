@@ -23,6 +23,8 @@ import '../../screens/settings/settings_screen.dart';
 import '../../screens/settings/privacy_screen.dart';
 import '../../screens/settings/profile_screen.dart';
 import '../../screens/settings/how_to_play_screen.dart';
+import '../../screens/settings/rules_screen.dart';
+import '../../screens/settings/sounds_screen.dart';
 import '../../screens/social/challenge_screen.dart';
 import '../../screens/social/friends_screen.dart';
 import '../../screens/social/spectator_screen.dart';
@@ -115,6 +117,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/how-to-play',
         name: 'how-to-play',
         builder: (context, state) => const HowToPlayScreen(),
+      ),
+      GoRoute(
+        path: '/rules',
+        name: 'rules',
+        builder: (context, state) => const RulesScreen(),
+      ),
+      GoRoute(
+        path: '/sounds',
+        name: 'sounds',
+        builder: (context, state) => const SoundsScreen(),
       ),
       GoRoute(
         path: '/cup',

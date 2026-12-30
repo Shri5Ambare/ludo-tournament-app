@@ -22,6 +22,8 @@ import 'package:ludo_tournament_app/screens/home/leaderboard_screen.dart';
 import 'package:ludo_tournament_app/screens/home/missions_screen.dart';
 import 'package:ludo_tournament_app/screens/home/collection_screen.dart';
 import 'package:ludo_tournament_app/screens/settings/how_to_play_screen.dart';
+import 'package:ludo_tournament_app/screens/settings/rules_screen.dart';
+import 'package:ludo_tournament_app/screens/settings/sounds_screen.dart';
 import 'package:ludo_tournament_app/screens/settings/privacy_screen.dart';
 import 'package:ludo_tournament_app/screens/settings/profile_screen.dart';
 import 'package:ludo_tournament_app/screens/settings/settings_screen.dart';
@@ -111,6 +113,8 @@ void main() {
     'missions': const MissionsScreen(),
     'challenge': const ChallengeScreen(),
     'how to play': const HowToPlayScreen(),
+    'house rules': const RulesScreen(),
+    'sounds': const SoundsScreen(),
     'cup': const CupScreen(),
     'daily gift': const DailyRewardScreen(),
     'collection': const CollectionScreen(),

@@ -42,6 +42,33 @@ class CustomRules extends Equatable {
   /// Must cut the opponent's coin if it is cuttable (i.e. forced cut) (default: optional)
   final bool mustCutIfCuttable;
 
+  /// 1 brings a coin out from home (default: on)
+  final bool oneBringsCoinOut;
+
+  /// Any number brings a coin out (default: off)
+  final bool anyBringsCoinOut;
+
+  /// Coins each player already has out when the game starts (default: 0)
+  final int startPawnsOut;
+
+  /// 1 also gives another turn (default: off)
+  final bool oneGivesExtraTurn;
+
+  /// Coins can be cut at all (default: on)
+  final bool cutsEnabled;
+
+  /// Two coins of one player on the same square can't be cut (default: off)
+  final bool pairsAreSafe;
+
+  /// Two coins of one player on the same square can't be passed, landed on or cut (default: off)
+  final bool pairsBlock;
+
+  /// Home needs the exact number; when off, a higher one will do (default: on)
+  final bool exactHome;
+
+  /// The game stops at the first winner; the rest are placed by how far they got (default: off)
+  final bool endAtFirstWin;
+
   const CustomRules({
     this.sixGivesExtraTurn = true,
     this.sixBringsCoinOut = true,
@@ -54,6 +81,15 @@ class CustomRules extends Equatable {
     this.homeGrantsExtraTurn = true,
     this.mustCutToEnterHomeLane = false,
     this.mustCutIfCuttable = false,
+    this.oneBringsCoinOut = true,
+    this.anyBringsCoinOut = false,
+    this.startPawnsOut = 0,
+    this.oneGivesExtraTurn = false,
+    this.cutsEnabled = true,
+    this.pairsAreSafe = false,
+    this.pairsBlock = false,
+    this.exactHome = true,
+    this.endAtFirstWin = false,
   });
 
   // ── Backwards-compat helpers ─────────────────────────────────────────────
@@ -72,6 +108,15 @@ class CustomRules extends Equatable {
     'homeGrantsExtraTurn': homeGrantsExtraTurn,
     'mustCutToEnterHomeLane': mustCutToEnterHomeLane,
     'mustCutIfCuttable': mustCutIfCuttable,
+    'oneBringsCoinOut': oneBringsCoinOut,
+    'anyBringsCoinOut': anyBringsCoinOut,
+    'startPawnsOut': startPawnsOut,
+    'oneGivesExtraTurn': oneGivesExtraTurn,
+    'cutsEnabled': cutsEnabled,
+    'pairsAreSafe': pairsAreSafe,
+    'pairsBlock': pairsBlock,
+    'exactHome': exactHome,
+    'endAtFirstWin': endAtFirstWin,
   };
 
   factory CustomRules.fromJson(Map<String, dynamic> json) => CustomRules(
@@ -86,6 +131,15 @@ class CustomRules extends Equatable {
     homeGrantsExtraTurn: json['homeGrantsExtraTurn'] ?? true,
     mustCutToEnterHomeLane: json['mustCutToEnterHomeLane'] ?? false,
     mustCutIfCuttable: json['mustCutIfCuttable'] ?? false,
+    oneBringsCoinOut: json['oneBringsCoinOut'] ?? true,
+    anyBringsCoinOut: json['anyBringsCoinOut'] ?? false,
+    startPawnsOut: json['startPawnsOut'] ?? 0,
+    oneGivesExtraTurn: json['oneGivesExtraTurn'] ?? false,
+    cutsEnabled: json['cutsEnabled'] ?? true,
+    pairsAreSafe: json['pairsAreSafe'] ?? false,
+    pairsBlock: json['pairsBlock'] ?? false,
+    exactHome: json['exactHome'] ?? true,
+    endAtFirstWin: json['endAtFirstWin'] ?? false,
   );
 
   CustomRules copyWith({
@@ -100,6 +154,15 @@ class CustomRules extends Equatable {
     bool? homeGrantsExtraTurn,
     bool? mustCutToEnterHomeLane,
     bool? mustCutIfCuttable,
+    bool? oneBringsCoinOut,
+    bool? anyBringsCoinOut,
+    int? startPawnsOut,
+    bool? oneGivesExtraTurn,
+    bool? cutsEnabled,
+    bool? pairsAreSafe,
+    bool? pairsBlock,
+    bool? exactHome,
+    bool? endAtFirstWin,
   }) {
     return CustomRules(
       sixGivesExtraTurn: sixGivesExtraTurn ?? this.sixGivesExtraTurn,
@@ -113,6 +176,15 @@ class CustomRules extends Equatable {
       homeGrantsExtraTurn: homeGrantsExtraTurn ?? this.homeGrantsExtraTurn,
       mustCutToEnterHomeLane: mustCutToEnterHomeLane ?? this.mustCutToEnterHomeLane,
       mustCutIfCuttable: mustCutIfCuttable ?? this.mustCutIfCuttable,
+      oneBringsCoinOut: oneBringsCoinOut ?? this.oneBringsCoinOut,
+      anyBringsCoinOut: anyBringsCoinOut ?? this.anyBringsCoinOut,
+      startPawnsOut: startPawnsOut ?? this.startPawnsOut,
+      oneGivesExtraTurn: oneGivesExtraTurn ?? this.oneGivesExtraTurn,
+      cutsEnabled: cutsEnabled ?? this.cutsEnabled,
+      pairsAreSafe: pairsAreSafe ?? this.pairsAreSafe,
+      pairsBlock: pairsBlock ?? this.pairsBlock,
+      exactHome: exactHome ?? this.exactHome,
+      endAtFirstWin: endAtFirstWin ?? this.endAtFirstWin,
     );
   }
 
@@ -129,6 +201,15 @@ class CustomRules extends Equatable {
     homeGrantsExtraTurn,
     mustCutToEnterHomeLane,
     mustCutIfCuttable,
+    oneBringsCoinOut,
+    anyBringsCoinOut,
+    startPawnsOut,
+    oneGivesExtraTurn,
+    cutsEnabled,
+    pairsAreSafe,
+    pairsBlock,
+    exactHome,
+    endAtFirstWin,
   ];
 }
 
@@ -293,7 +374,9 @@ class GameState extends Equatable {
   final int remainingTurnSeconds;
   final bool fastBots;  // bot turns run at Motion.fastPace
   final bool isRolling; // the die is tumbling
+  final bool isThrown; // the last roll was thrown across the board
   final bool isMoving;  // pawns are travelling
+  final int moverIndex; // whose pawns are travelling
   final CustomRules customRules;
   final bool isOnline;
   final String? roomId;
@@ -314,13 +397,19 @@ class GameState extends Equatable {
     this.remainingTurnSeconds = AppConstants.defaultTurnSeconds,
     this.fastBots = false,
     this.isRolling = false,
+    this.isThrown = false,
     this.isMoving = false,
+    this.moverIndex = 0,
     this.customRules = const CustomRules(),
     this.isOnline = false,
     this.roomId,
   });
 
   Player get currentPlayer => players[currentPlayerIndex];
+
+  /// Who the table shows as playing. The rules pass the turn on at once, but a
+  /// player keeps it until their pawn has landed.
+  Player get shownPlayer => players[isMoving ? moverIndex : currentPlayerIndex];
   bool get isFinished => phase == GamePhase.finished;
   bool get isBusy => isRolling || isMoving;
 
@@ -352,7 +441,9 @@ class GameState extends Equatable {
     int? remainingTurnSeconds,
     bool? fastBots,
     bool? isRolling,
+    bool? isThrown,
     bool? isMoving,
+    int? moverIndex,
     CustomRules? customRules,
     bool? isOnline,
     String? roomId,
@@ -373,7 +464,9 @@ class GameState extends Equatable {
       remainingTurnSeconds: remainingTurnSeconds ?? this.remainingTurnSeconds,
       fastBots: fastBots ?? this.fastBots,
       isRolling: isRolling ?? this.isRolling,
+      isThrown: isThrown ?? this.isThrown,
       isMoving: isMoving ?? this.isMoving,
+      moverIndex: moverIndex ?? this.moverIndex,
       customRules: customRules ?? this.customRules,
       isOnline: isOnline ?? this.isOnline,
       roomId: roomId ?? this.roomId,

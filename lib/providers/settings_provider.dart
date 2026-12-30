@@ -1,10 +1,12 @@
 // lib/providers/settings_provider.dart
+import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../core/l10n/words.dart';
 import '../core/constants/app_constants.dart';
 import '../core/theme/board_themes.dart';
 import '../core/theme/collection.dart';
+import '../models/game_options.dart';
 import '../services/reminder_service.dart';
 import '../services/stats_service.dart';
 
@@ -17,7 +19,8 @@ class AppSettings {
   final bool musicEnabled;
   final bool vibrationEnabled;
   final String boardTheme;
-  final int turnTimerSeconds;
+  final GameOptions options; // used for every new game
+  final RollStyle rollStyle;
   final bool fastBots;
   final String pawnSet;
   final String dieStyle;
@@ -31,7 +34,8 @@ class AppSettings {
     this.musicEnabled = true,
     this.vibrationEnabled = true,
     this.boardTheme = BoardThemes.classic,
-    this.turnTimerSeconds = AppConstants.defaultTurnSeconds,
+    this.options = const GameOptions(),
+    this.rollStyle = RollStyle.tap,
     this.fastBots = false,
     this.pawnSet = '',
     this.dieStyle = '',
@@ -63,7 +67,8 @@ class AppSettings {
     bool? musicEnabled,
     bool? vibrationEnabled,
     String? boardTheme,
-    int? turnTimerSeconds,
+    GameOptions? options,
+    RollStyle? rollStyle,
     bool? fastBots,
     String? pawnSet,
     String? dieStyle,
@@ -77,7 +82,8 @@ class AppSettings {
       musicEnabled: musicEnabled ?? this.musicEnabled,
       vibrationEnabled: vibrationEnabled ?? this.vibrationEnabled,
       boardTheme: boardTheme ?? this.boardTheme,
-      turnTimerSeconds: turnTimerSeconds ?? this.turnTimerSeconds,
+      options: options ?? this.options,
+      rollStyle: rollStyle ?? this.rollStyle,
       fastBots: fastBots ?? this.fastBots,
       pawnSet: pawnSet ?? this.pawnSet,
       dieStyle: dieStyle ?? this.dieStyle,
@@ -109,6 +115,7 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
 
   Future<void> _loadSettings() async {
     final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
     state = AppSettings(
       soundEnabled:
           prefs.getBool(AppConstants.soundEnabledKey) ?? true,
@@ -118,8 +125,9 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
           prefs.getBool(AppConstants.vibrationEnabledKey) ?? true,
       boardTheme:
           prefs.getString(AppConstants.boardThemeKey) ?? BoardThemes.classic,
-      turnTimerSeconds: prefs.getInt('turnTimerSeconds') ??
-          AppConstants.defaultTurnSeconds,
+      options: _readOptions(prefs),
+      rollStyle: RollStyle.values.asNameMap()[prefs.getString('rollStyle')] ??
+          RollStyle.tap,
       fastBots: prefs.getBool('fastBots') ?? false,
       pawnSet: prefs.getString('pawnSet') ?? '',
       dieStyle: prefs.getString('dieStyle') ?? '',
@@ -136,6 +144,35 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
     if (state.hasReminder) {
       _ref.read(reminderServiceProvider).schedule(state.reminderMinutes);
     }
+  }
+
+  static GameOptions _readOptions(SharedPreferences prefs) {
+    final seconds =
+        prefs.getInt('turnTimerSeconds') ?? AppConstants.defaultTurnSeconds;
+    try {
+      final saved = prefs.getString('gameOptions');
+      if (saved != null) {
+        return GameOptions.fromJson(jsonDecode(saved) as Map<String, dynamic>,
+            turnSeconds: seconds);
+      }
+    } catch (_) {
+      // Unreadable: start again from the standard game
+    }
+    return GameOptions(turnSeconds: seconds);
+  }
+
+  /// Keeps the player's way of playing for every game they start from now on.
+  Future<void> setOptions(GameOptions options) async {
+    state = state.copyWith(options: options);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('turnTimerSeconds', options.turnSeconds);
+    await prefs.setString('gameOptions', jsonEncode(options.toJson()));
+  }
+
+  Future<void> setRollStyle(RollStyle style) async {
+    state = state.copyWith(rollStyle: style);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('rollStyle', style.name);
   }
 
   Future<void> _setTrials(Map<CollectionKind, String> trials) async {
@@ -231,11 +268,5 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
     state = state.copyWith(boardTheme: theme);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(AppConstants.boardThemeKey, theme);
-  }
-
-  Future<void> setTurnTimer(int seconds) async {
-    state = state.copyWith(turnTimerSeconds: seconds);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('turnTimerSeconds', seconds);
   }
 }

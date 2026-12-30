@@ -101,8 +101,9 @@ class AIEngine {
     // Unlock token: +30
     if (token.isAtHome) return 30;
 
-    final newPos = _target(player, token, diceValue, rules);
-    if (newPos == null) return -999; // Overshoots home
+    final newPos =
+        GameEngine.destination(allPlayers, player, token, diceValue, rules);
+    if (newPos == null) return -999; // Can't move
 
     // Reach home (finish): +100
     if (newPos == BoardPaths.finishStep) return 100;
@@ -122,6 +123,13 @@ class AIEngine {
 
     // Cut opponent: +50
     if (_canCut(player, tokenId, allPlayers, diceValue, rules)) score += 50;
+
+    // Make a pair, where the rules protect them: +20
+    if ((rules.pairsAreSafe || rules.pairsBlock) &&
+        newPos < BoardPaths.homeLaneStart &&
+        player.tokens.any((t) => t.id != tokenId && t.isActive && t.position == newPos)) {
+      score += 20;
+    }
 
     // Advance progress: +distance/2
     score += diceValue ~/ 2;
@@ -144,19 +152,15 @@ class AIEngine {
   ) {
     final token = player.tokens[tokenId];
     if (token.isAtHome) return false;
-    final newPos = _target(player, token, diceValue, rules);
+    final newPos =
+        GameEngine.destination(allPlayers, player, token, diceValue, rules);
     return newPos != null &&
         GameEngine.wouldCut(allPlayers, player.index, newPos, rules);
   }
 
-  static int? _target(
-          Player player, Token token, int diceValue, CustomRules rules) =>
-      BoardPaths.advance(token.position, diceValue,
-          canEnterHomeLane: GameEngine.canEnterHomeLane(player, rules));
-
   static bool _isInDanger(
       Player player, int newPos, List<Player> allPlayers, CustomRules rules) {
-    if (newPos >= BoardPaths.homeLaneStart) return false;
+    if (!rules.cutsEnabled || newPos >= BoardPaths.homeLaneStart) return false;
     final newAbsPos = (newPos + BoardPaths.playerStartIndex[player.seat]) % 52;
     if (rules.safeZonesEnabled &&
         BoardPaths.safePositions.contains(newAbsPos)) {

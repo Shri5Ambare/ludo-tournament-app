@@ -9,8 +9,10 @@ import '../../core/theme/collection.dart';
 import '../../providers/settings_provider.dart';
 import '../../services/reminder_service.dart';
 import '../../services/stats_service.dart';
+import '../../widgets/setup/roll_style_choice.dart';
 import '../../widgets/ui/controls.dart';
 import '../../widgets/ui/tap.dart';
+import 'rules_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -54,6 +56,15 @@ class SettingsScreen extends ConsumerWidget {
         const SectionTitle('Sound and feel'),
         toggle('Sound effects', s.soundEnabled, set.toggleSound),
         toggle('Vibration', s.vibrationEnabled, set.toggleVibration),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(tr('Change the sounds'), style: AppType.body(fontSize: 17)),
+          subtitle: Text(tr('A sound for each event, or your own'),
+              style: AppType.body(fontSize: 15, color: AppColors.inkSoft)),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: withTap(context, () => context.push('/sounds')),
+        ),
+        const RollStyleChoice(),
         const SectionTitle('Bot speed'),
         ChoiceBar(
           options: const [(false, 'Normal'), (true, 'Fast')],
@@ -63,13 +74,25 @@ class SettingsScreen extends ConsumerWidget {
         const SectionTitle('Time for each turn'),
         ChoiceBar(
           options: const [(15, '15 s'), (30, '30 s'), (45, '45 s'), (60, '60 s')],
-          value: s.turnTimerSeconds,
-          onChanged: set.setTurnTimer,
+          value: s.options.turnSeconds,
+          onChanged: (v) => set.setOptions(s.options.copyWith(turnSeconds: v)),
         ),
         Padding(
           padding: const EdgeInsets.only(top: 8),
-          child: Text(tr('Used for new games. You can still change it before each one.'),
+          child: Text(tr('Used for every new game.'),
               style: AppType.body(fontSize: 15, color: AppColors.inkSoft)),
+        ),
+        const SizedBox(height: 12),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(tr('House rules'), style: AppType.body(fontSize: 17)),
+          subtitle: Text(
+              RulesScreen.changes(s.options.rules) == 0
+                  ? tr('Standard rules')
+                  : tr('{n} changed', {'n': RulesScreen.changes(s.options.rules)}),
+              style: AppType.body(fontSize: 15, color: AppColors.inkSoft)),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: withTap(context, () => context.push('/rules')),
         ),
         if (ref.read(reminderServiceProvider).isSupported) ...[
           const SectionTitle('Daily reminder'),

@@ -7,6 +7,7 @@ import 'package:ludo_tournament_app/core/constants/board_paths.dart';
 import 'package:ludo_tournament_app/core/motion.dart';
 import 'package:ludo_tournament_app/core/theme/app_theme.dart';
 import 'package:ludo_tournament_app/models/game_models.dart';
+import 'package:ludo_tournament_app/models/sound_event.dart';
 import 'package:ludo_tournament_app/providers/game_provider.dart';
 import 'package:ludo_tournament_app/providers/settings_provider.dart';
 import 'package:ludo_tournament_app/screens/settings/settings_screen.dart';
@@ -36,7 +37,8 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   test('every sound the service plays is in the app', () {
-    final code = File('lib/services/audio_service.dart').readAsStringSync();
+    final code = File('lib/services/audio_service.dart').readAsStringSync() +
+        SoundChoice.library.keys.map((k) => "'$k'").join();
     final names = [
       ...RegExp(r"'((?:[a-z]+_)*[a-z]+)'").allMatches(code).map((m) => m[1]!)
     ].where((n) => !const ['hop', 'hop_fast'].contains(n)).toSet()
@@ -66,6 +68,8 @@ void main() {
     final last = Buzz.roll.pulses.last;
     expect(last.$1 + last.$2, lessThan(Motion.roll.inMilliseconds),
         reason: 'the rattle must end before the die lands');
+    final bounce = Buzz.throwDie.pulses.last;
+    expect(bounce.$1 + bounce.$2, lessThan(Motion.throwDie.inMilliseconds));
   });
 
   test('the vibration switch turns vibration off', () async {

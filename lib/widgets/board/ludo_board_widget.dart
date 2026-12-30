@@ -200,16 +200,14 @@ class _LudoBoardWidgetState extends ConsumerState<LudoBoardWidget>
         }
         if (canMove) {
           lift += _pulse.value * .22;
-          final landing = t.isAtHome
-              ? 0
-              : BoardPaths.advance(t.position, s.diceValue,
-                  canEnterHomeLane: GameEngine.canEnterHomeLane(p, s.customRules));
+          final landing =
+              GameEngine.destination(s.players, p, t, s.diceValue, s.customRules);
           if (landing != null) targets.add(_landingMark(g, g.pawn(t, landing), p.color));
         }
 
         final size = g.unit * 1.3 * scale;
         // Drawn once and then only moved, as some sets are finely detailed
-        Widget pawn = RepaintBoundary(child: Pawn(color: p.color, size: size));
+        Widget pawn = RepaintBoundary(child: Pawn(color: p.color, size: size, outlined: true));
         if (canMove) {
           pawn = Semantics(
             button: true,
@@ -287,9 +285,18 @@ class _LudoBoardWidgetState extends ConsumerState<LudoBoardWidget>
     final now = _travel.duration! * _travel.value - m.start;
     final done = (now.inMicroseconds / m.length.inMicroseconds).clamp(0.0, 1.0);
     if (!m.hops) {
-      final k = Curves.easeInOut.transform(done);
-      return (Offset.lerp(g.pawn(t, m.steps.first), g.pawn(t, m.steps.last), k)!,
-          sin(pi * k) * .8);
+      // Back along the way it came, then a jump into the yard
+      const run = .72;
+      if (done < run) {
+        final at = m.steps.first * (1 - Curves.easeInOutSine.transform(done / run));
+        return (
+          Offset.lerp(g.pawn(t, at.floor()), g.pawn(t, at.ceil()), at - at.floor())!,
+          .12
+        );
+      }
+      final k = (done - run) / (1 - run);
+      return (Offset.lerp(g.pawn(t, 0), g.pawn(t, -1), Curves.easeOut.transform(k))!,
+          sin(pi * k) * .9 + .12 * (1 - k));
     }
     final legs = m.steps.length - 1;
     final leg = min(legs - 1, (done * legs).floor());
@@ -396,6 +403,11 @@ class LudoBoardPainter extends CustomPainter {
       ..color = theme.line
       ..style = PaintingStyle.stroke
       ..strokeWidth = .045;
+    // The path's grey lines don't show on every lane colour
+    final laneSeam = Paint()
+      ..color = const Color(0xB3FBFAF5)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = .06;
     Rect cell(List<int> c) => Rect.fromLTWH(c[1].toDouble(), c[0].toDouble(), 1, 1);
 
     for (final c in BoardPaths.mainPath) {
@@ -408,7 +420,7 @@ class LudoBoardPainter extends CustomPainter {
       _paintArrow(canvas, cell(start).center, seat);
       for (final c in BoardPaths.homeColumns[seat]!.take(5)) {
         canvas.drawRect(cell(c), fill);
-        canvas.drawRect(cell(c), seam);
+        canvas.drawRect(cell(c), laneSeam);
       }
     }
     if (showStars) {
@@ -516,7 +528,8 @@ class BoardPreview extends StatelessWidget {
         Positioned(
           left: at.dx - size / 2,
           top: at.dy - size * .74,
-          child: Pawn(color: BoardPaths.playerColors[seat], size: size, set: pawns),
+          child: Pawn(
+              color: BoardPaths.playerColors[seat], size: size, set: pawns, outlined: true),
         ),
     ]);
   }

@@ -30,8 +30,6 @@ class _TournamentSetupScreenState extends ConsumerState<TournamentSetupScreen> {
           text: i == 0 ? ref.read(profileProvider).shownName : tr('Bot {n}', {'n': i})));
   final List<bool> _isBot = List.generate(_max, (i) => i > 0);
   int _count = 8;
-  late GameOptions _options =
-      GameOptions(turnSeconds: ref.read(settingsProvider).turnTimerSeconds);
 
   @override
   void dispose() {
@@ -51,6 +49,7 @@ class _TournamentSetupScreenState extends ConsumerState<TournamentSetupScreen> {
       });
 
   void _start() {
+    final options = ref.read(settingsProvider).options;
     ref.read(tournamentProvider.notifier).createTournament(
           name: _title.text.trim().isEmpty ? tr('Tournament') : _title.text.trim(),
           playerNames: [
@@ -62,10 +61,10 @@ class _TournamentSetupScreenState extends ConsumerState<TournamentSetupScreen> {
               if (_isBot[i]) i
           },
           type: TournamentType.offline,
-          gameMode: _options.mode,
-          turnTimerSeconds: _options.turnSeconds,
-          botDifficulty: _options.difficulty,
-          customRules: _options.rules,
+          gameMode: options.mode,
+          turnTimerSeconds: options.turnSeconds,
+          botDifficulty: options.difficulty,
+          customRules: options.rules,
         );
     context.push('/tournament/bracket');
   }
@@ -125,7 +124,7 @@ class _TournamentSetupScreenState extends ConsumerState<TournamentSetupScreen> {
               isBot: _isBot[i],
               onBotChanged: i == 0 ? null : (v) => _setBot(i, v),
             ),
-          GameOptionsForm(value: _options, onChanged: (v) => setState(() => _options = v)),
+          const GameOptionsForm(),
         ],
       ),
     );

@@ -8,6 +8,7 @@ import '../core/game_calendar.dart';
 import '../core/theme/board_themes.dart';
 import '../models/game_models.dart';
 import 'profile_provider.dart';
+import 'settings_provider.dart';
 
 /// A trophy to win. Each week has one, played on its own board.
 class Cup {
@@ -192,6 +193,7 @@ class CupNotifier extends StateNotifier<CupState> {
     refresh();
     if (state.won || state.chances == 0) return null;
     final round = CupRound.all[state.round];
+    final options = _ref.read(settingsProvider).options;
     _save(state.copyWith(lost: state.lost + 1));
     _playing = true;
     final rivals = [for (final r in _rivals) tr(r)]
@@ -203,6 +205,8 @@ class CupNotifier extends StateNotifier<CupState> {
       'title': round.name,
       'boardId': state.cup.boardId,
       'gameMode': round.gameMode,
+      'turnTimerSeconds': options.turnSeconds,
+      'customRules': options.rules,
       'playerConfigs': [
         {'name': name, 'type': PlayerType.human},
         for (final rival in rivals.take(round.bots))
